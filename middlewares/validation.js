@@ -214,6 +214,27 @@ const validationEmailChangeVerify = (req, res, next) => {
     next();
 };
 
+const validationAdminPasswordChange = (req, res, next) => {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+    if (typeof currentPassword !== 'string' || !currentPassword) return res.status(400).json({ field: 'currentPassword', message: 'Enter your current password.' });
+    if (typeof newPassword !== 'string' || newPassword.length < 8) return res.status(400).json({ field: 'newPassword', message: 'New password must be at least 8 characters.' });
+    if (newPassword !== confirmPassword) return res.status(400).json({ field: 'confirmPassword', message: 'New passwords do not match.' });
+    next();
+};
+
+const validationAdminEmailChangeRequest = (req, res, next) => {
+    const email = req.body.email;
+    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return res.status(400).json({ field: 'email', message: 'Enter a valid email address.' });
+    next();
+};
+
+const validationAdminEmailChangeVerify = (req, res, next) => {
+    const { email, otp } = req.body;
+    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return res.status(400).json({ field: 'email', message: 'Enter a valid email address.' });
+    if (typeof otp !== 'string' || !/^\d{6}$/.test(otp)) return res.status(400).json({ field: 'otp', message: 'Enter the six-digit verification code.' });
+    next();
+};
+
 
 const validationPaymentOrder = (req, res, next) => {
     const { bookingId, serviceId, serviceIds } = req.body;
@@ -318,5 +339,8 @@ export { validationSignup,
          validationPaymentOrder,
          validationBookingId,
          validationMongoId,
-         validationAdminUserQuery
+         validationAdminUserQuery,
+         validationAdminPasswordChange,
+         validationAdminEmailChangeRequest,
+         validationAdminEmailChangeVerify
     }

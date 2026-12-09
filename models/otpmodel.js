@@ -14,7 +14,7 @@ const otpSchema = new mongoose.Schema({
     purpose: {
         type: String,
         // Worked by Codex: allow the separate admin recovery flow to persist its OTP purpose.
-        enum: ['EMAIL_VERIFICATION', 'PASSWORD_RESET', 'EMAIL_CHANGE', 'ADMIN_PASSWORD_RESET'],
+        enum: ['EMAIL_VERIFICATION', 'PASSWORD_RESET', 'EMAIL_CHANGE', 'ADMIN_PASSWORD_RESET', 'ADMIN_EMAIL_CHANGE'],
         required: true
     },
     expiresAt: {
@@ -29,6 +29,15 @@ const otpSchema = new mongoose.Schema({
     lockedUntil: {
         type: Date,
         default: null
+    },
+    ownerId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: undefined
+    },
+    requestedAt: {
+        type: Date,
+        default: undefined
     },
     isUsed: {
         type: Boolean,
@@ -46,6 +55,11 @@ const otpSchema = new mongoose.Schema({
     },
 
 }, { timestamps: true })
+
+otpSchema.index(
+    { ownerId: 1, purpose: 1 },
+    { unique: true, partialFilterExpression: { ownerId: { $exists: true }, purpose: 'ADMIN_EMAIL_CHANGE' }, name: 'uniq_admin_email_change_owner' }
+);
 
 const Otp = mongoose.model('Otp', otpSchema);
 

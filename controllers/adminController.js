@@ -1,5 +1,5 @@
 import User from '../models/userModel.js';
-import { adminLogin, requestAdminPasswordReset, resetAdminPassword, blockUser, UnblockUser, getAllUser, getCustomerById } from '../services/adminService.js';
+import { adminLogin, requestAdminPasswordReset, resetAdminPassword, changeAdminPassword, requestAdminEmailChange, verifyAdminEmailChange, blockUser, UnblockUser, getAllUser, getCustomerById } from '../services/adminService.js';
 import { getAdminDashboardData, getAdminCalendarBookings, getAdminRevenueReport } from '../services/AdminDashboardService.js';
 import { getAdminPaymentsService } from '../services/AdminPaymentService.js';
 import { getAdminReferralsService } from '../services/ReferralService.js';
@@ -25,6 +25,40 @@ const renderAdminCalendarController = (req, res) => res.render('admin/calendar',
 const renderAdminRevenuePageController = (req, res) => res.render('admin/revenue', { title: 'Admin Revenue', user: req.user });
 const renderAdminPaymentsPageController = (req, res) => res.render('admin/payments', { title: 'Admin Payments', user: req.user });
 const renderAdminReferralsPageController = (req, res) => res.render('admin/referrals', { title: 'Admin Referrals', user: req.user });
+const renderAdminProfileController = async (req, res, next) => {
+    try {
+        const user = await User.findOne({ _id: req.user._id, role: 'ADMIN' }).select('-password');
+        if (!user) return res.status(404).render('errors/404', { isAdminPage: true });
+        return res.render('admin/profile', { title: 'Admin Profile', user });
+    } catch (error) {
+        return next(error);
+    }
+};
+const changeAdminPasswordController = async (req, res) => {
+    try {
+        await changeAdminPassword(req.user._id, req.body.currentPassword, req.body.newPassword);
+        clearAdminSessionCookie(res);
+        return res.status(200).json({ success: true, message: 'Password changed. Sign in again with your new password.' });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({ success: false, field: error.field, message: error.statusCode ? error.message : 'Could not change password. Please try again.' });
+    }
+};
+const requestAdminEmailChangeController = async (req, res) => {
+    try {
+        const result = await requestAdminEmailChange(req.user._id, req.body.email);
+        return res.status(200).json({ success: true, message: 'Verification code sent to the new email address.', ...result });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({ success: false, field: error.field, retryAfterSeconds: error.retryAfterSeconds, message: error.statusCode ? error.message : 'Could not send the verification code. Please try again.' });
+    }
+};
+const verifyAdminEmailChangeController = async (req, res) => {
+    try {
+        const email = await verifyAdminEmailChange(req.user._id, req.body.email, req.body.otp);
+        return res.status(200).json({ success: true, message: 'Email changed and verified successfully.', email });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({ success: false, field: error.field, retryAfterSeconds: error.retryAfterSeconds, message: error.statusCode ? error.message : 'Could not verify the new email. Please try again.' });
+    }
+};
 const getAdminRevenueReportController = async (req, res, next) => {
     try {
         const report = await getAdminRevenueReport({
@@ -204,6 +238,10 @@ export {
     renderAdminRevenuePageController,
     renderAdminPaymentsPageController,
     renderAdminReferralsPageController,
+    renderAdminProfileController,
+    changeAdminPasswordController,
+    requestAdminEmailChangeController,
+    verifyAdminEmailChangeController,
     getAdminRevenueReportController,
     getAdminPaymentsController,
     getAdminReferralsController,

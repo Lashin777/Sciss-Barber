@@ -145,5 +145,4 @@ tests/         Automated test source files (not run during this documentation pa
 
 - [Project completion report](PROJECT_COMPLETION_REPORT.md) — features, routes, models and evidence-based statuses.
 - [Project study guide](PROJECT_STUDY_GUIDE.md) — how to trace workflows through actual source files.
-- [Final checklist](PROJECT_FINAL_CHECKLIST.md) — outstanding manual verification and incomplete work.
 - [Project memory](PROJECT_MEMORY.md) — ongoing handover notes and historical context.

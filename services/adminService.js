@@ -1,8 +1,10 @@
 import bcrypt from 'bcrypt';
 import User from '../models/userModel.js';
 import jwt from 'jsonwebtoken';
-import { hashPassword } from '../utils/passwordUtils.js';
-import { generateOtp, consumeOtp } from './otpService.js';
+import { hashPassword, comparePassword } from '../utils/passwordUtils.js';
+import { generateOtp, consumeOtp, generateAdminEmailChangeOtp, getAdminEmailChangeOtp } from './otpService.js';
+import Otp from '../models/otpmodel.js';
+import mongoose from 'mongoose';
 import AppError from '../utils/AppError.js';
 
 
@@ -66,6 +68,57 @@ const resetAdminPassword = async (email, otp, newPassword, otpConsumer = consume
     );
     if (!result.matchedCount) throw new AppError('Admin account is no longer active', 400);
 };
+
+const changeAdminPassword = async (userId, currentPassword, newPassword) => {
+    if (typeof newPassword !== 'string' || newPassword.length < 8) throw Object.assign(new Error('New password must be at least 8 characters.'), { statusCode: 400, field: 'newPassword' });
+    const admin = await User.findOne({ _id: userId, role: 'ADMIN', status: { $ne: 'BLOCKED' } });
+    if (!admin || !admin.password) throw Object.assign(new Error('Admin account is unavailable for password changes.'), { statusCode: 404, field: 'currentPassword' });
+    if (!await comparePassword(currentPassword, admin.password)) throw Object.assign(new Error('Current password is incorrect.'), { statusCode: 400, field: 'currentPassword' });
+    if (await comparePassword(newPassword, admin.password)) throw Object.assign(new Error('Choose a new password different from your current password.'), { statusCode: 400, field: 'newPassword' });
+    const password = await hashPassword(newPassword);
+    const result = await User.updateOne({ _id: admin._id, role: 'ADMIN', status: { $ne: 'BLOCKED' }, password: admin.password }, { $set: { password }, $inc: { tokenVersion: 1 } });
+    if (!result.matchedCount) throw Object.assign(new Error('Password changed in another request. Sign in again and retry.'), { statusCode: 409, field: 'currentPassword' });
+};
+
+const requestAdminEmailChange = async (userId, newEmail) => {
+    const email = String(newEmail || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Object.assign(new Error('Enter a valid email address.'), { statusCode: 400, field: 'email' });
+    const admin = await User.findOne({ _id: userId, role: 'ADMIN', status: { $ne: 'BLOCKED' } }).select('email');
+    if (!admin) throw Object.assign(new Error('Admin account is unavailable.'), { statusCode: 404, field: 'email' });
+    if (admin.email.toLowerCase() === email) throw Object.assign(new Error('This is already your current email.'), { statusCode: 400, field: 'email' });
+    if (await User.exists({ email })) throw Object.assign(new Error('This email address is already registered.'), { statusCode: 409, field: 'email' });
+    return generateAdminEmailChangeOtp(userId, email);
+};
+
+const verifyAdminEmailChange = async (userId, newEmail, otp) => {
+    const email = String(newEmail || '').trim().toLowerCase();
+    if (!/^\d{6}$/.test(String(otp || ''))) throw Object.assign(new Error('Enter the six-digit verification code.'), { statusCode: 400, field: 'otp' });
+    const challengeId = await getAdminEmailChangeOtp(userId, email, otp);
+    const session = await mongoose.startSession();
+    let updatedAdmin;
+    try {
+        await session.withTransaction(async () => {
+            const consumed = await Otp.findOneAndUpdate(
+                { _id: challengeId, ownerId: userId, email, otp: String(otp), purpose: 'ADMIN_EMAIL_CHANGE', isUsed: false, expiresAt: { $gt: new Date() }, attempts: { $lt: 5 }, $or: [{ lockedUntil: null }, { lockedUntil: { $lte: new Date() } }] },
+                { $set: { isUsed: true } },
+                { new: true, session }
+            );
+            if (!consumed) throw Object.assign(new Error('Invalid or expired verification code.'), { statusCode: 400, field: 'otp' });
+            updatedAdmin = await User.findOneAndUpdate(
+                { _id: userId, role: 'ADMIN', status: { $ne: 'BLOCKED' } },
+                { $set: { email, isEmailVerified: true } },
+                { new: true, runValidators: true, select: '-password', session }
+            );
+            if (!updatedAdmin) throw Object.assign(new Error('Admin account is unavailable.'), { statusCode: 404, field: 'email' });
+        });
+    } catch (error) {
+        if (error.code === 11000) throw Object.assign(new Error('This email address is already registered.'), { statusCode: 409, field: 'email' });
+        throw error;
+    } finally {
+        await session.endSession();
+    }
+    return updatedAdmin.email;
+};
 const blockUser = async (userId) => {
     // Worked by Codex: customer management must never block an administrator account.
     const blockedUser = await User.findOneAndUpdate({ _id: userId, role: 'CUSTOMER' }, { status: 'BLOCKED' });
@@ -114,4 +167,4 @@ const getCustomerById = async (userId) => {
 
 }
 
-export { adminLogin, requestAdminPasswordReset, resetAdminPassword, blockUser, UnblockUser, getAllUser, getCustomerById }
+export { adminLogin, requestAdminPasswordReset, resetAdminPassword, changeAdminPassword, requestAdminEmailChange, verifyAdminEmailChange, blockUser, UnblockUser, getAllUser, getCustomerById }

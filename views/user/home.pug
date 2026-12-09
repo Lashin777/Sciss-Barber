@@ -110,6 +110,7 @@ block content
         a(
           href="/booking"
           class="booking-transition-link relative isolate inline-flex items-center gap-8 rounded-full bg-black px-8 py-5 font-mono text-sm font-bold tracking-[0.15em] text-white transition hover:bg-[#00D06C] hover:text-black"
+          data-booking-authenticated=String(Boolean(isLoggedIn))
         )
           span.booking-label BOOK NOW
           span.booking-arrow(aria-hidden="true")
@@ -293,7 +294,6 @@ block content
       (function() {
         const guestModal = document.getElementById('guest-login-modal');
         const cancelBtn = document.getElementById('guest-modal-cancel');
-        const bookNowLinks = document.querySelectorAll('a[href="/booking"]');
         let closeTimer;
 
         function openGuestModal() {
@@ -311,13 +311,7 @@ block content
           }, 220);
         }
 
-        bookNowLinks.forEach((link) => {
-          link.addEventListener('click', (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            openGuestModal();
-          });
-        });
+        document.addEventListener('booking:login-required', openGuestModal);
 
         cancelBtn?.addEventListener('click', closeGuestModal);
 

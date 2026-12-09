@@ -161,12 +161,18 @@ const renderBookingDetailsPageController = async (req, res) => {
 const renderProfilePageController = async (req, res, next) => {
     if (!req.user) return res.redirect('/login');
     try {
-        const [referralCode, referrals] = await Promise.all([
-            ensureUserReferralCode(req.user._id),
-            getUserReferralsService(req.user._id)
-        ]);
+        const referralCode = await ensureUserReferralCode(req.user._id);
         req.user.referralCode = referralCode;
-        return res.render('user/profile', { title: 'Your Profile', user: req.user, referrals });
+        return res.render('user/profile', { title: 'Your Profile', user: req.user });
+    } catch (error) {
+        return next(error);
+    }
+};
+
+const renderReferralHistoryPageController = async (req, res, next) => {
+    try {
+        const referrals = await getUserReferralsService(req.user._id);
+        return res.render('user/referral-history', { title: 'Referral History', user: req.user, referrals });
     } catch (error) {
         return next(error);
     }
@@ -378,6 +384,7 @@ export {
     renderAboutPageController,
     renderServicesPageController,
     renderProfilePageController,
+    renderReferralHistoryPageController,
     renderWalletPageController,
     renderProfileEditPageController,
     renderBookingPageController,

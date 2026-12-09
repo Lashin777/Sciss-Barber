@@ -8,7 +8,7 @@ doctype html
 - const totalBookings = dashboardData.totalBookings ?? '—'
 - const completedBookings = dashboardData.completedBookings ?? '—'
 - const cancelledBookings = dashboardData.cancelledBookings ?? '—'
-- const adminNavigation = [{ label: 'Dashboard', icon: 'overview', active: true }, { label: 'Booking', icon: 'booking', href: '/admin/booking' }, { label: 'Calendar', icon: 'calendar', href: '/admin/calendar' }, { label: 'Customers', icon: 'customers', href: '/admin/users' }, { label: 'Referrals', icon: 'customers', href: '/admin/referrals' }, { label: 'Services', icon: 'services', href: '/admin/services' }, { label: 'Payments', icon: 'payments', href: '/admin/payments' }, { label: 'Revenue', icon: 'revenue', href: '/admin/revenue' }, { label: 'Profile', icon: 'profile' }]
+- const adminNavigation = [{ label: 'Dashboard', icon: 'overview', active: true }, { label: 'Booking', icon: 'booking', href: '/admin/booking' }, { label: 'Calendar', icon: 'calendar', href: '/admin/calendar' }, { label: 'Customers', icon: 'customers', href: '/admin/users' }, { label: 'Referrals', icon: 'customers', href: '/admin/referrals' }, { label: 'Services', icon: 'services', href: '/admin/services' }, { label: 'Payments', icon: 'payments', href: '/admin/payments' }, { label: 'Revenue', icon: 'revenue', href: '/admin/revenue' }, { label: 'Profile', icon: 'profile', href: '/admin/profile' }]
 html(lang="en")
   head
     meta(charset="UTF-8")
@@ -252,7 +252,7 @@ html(lang="en")
                       - const appointmentStatus = String(appointment.status || '').toUpperCase()
                       - const checkedIn = appointmentStatus === 'CHECKED IN'
                       - const statusStyle = appointmentStatus === 'PENDING' ? 'border-orange-200 bg-orange-50 text-orange-800' : ['CONFIRMED', 'ACCEPTED'].includes(appointmentStatus) ? 'border-green-200 bg-green-50 text-green-800' : ['CANCELLED', 'DECLINED'].includes(appointmentStatus) ? 'border-red-200 bg-red-50 text-red-700' : 'border-neutral-200 bg-neutral-100 text-neutral-600'
-                      tr(class=cancelled ? "border-b border-neutral-100 text-neutral-400" : "border-b border-neutral-100 text-neutral-900")
+                      tr(data-schedule-row, class=cancelled ? "border-b border-neutral-100 text-neutral-400" : "border-b border-neutral-100 text-neutral-900")
                         td(class=cancelled ? "whitespace-nowrap px-4 py-3 line-through sm:px-5" : "whitespace-nowrap px-4 py-3 sm:px-5")
                           strong(class="text-sm font-bold tracking-[-0.02em]")= appointment.time
                           span(class="ml-1 text-[10px] text-[#85868a]")= appointment.period
@@ -278,6 +278,11 @@ html(lang="en")
                   else
                     tr
                       td(colspan="6", class="px-4 py-12 text-center text-sm text-[#77787d]") No appointment data available.
+            div(class="mt-3 flex flex-col items-center justify-between gap-3 sm:flex-row")
+              p#schedule-page-info(class="font-mono text-[10px] text-neutral-500", role="status", aria-live="polite")
+              div(class="flex gap-2")
+                button#schedule-previous(type="button", class="h-9 border border-neutral-300 px-4 font-mono text-[9px] font-bold tracking-[0.1em] transition hover:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-40") PREVIOUS
+                button#schedule-next(type="button", class="h-9 border border-neutral-300 px-4 font-mono text-[9px] font-bold tracking-[0.1em] transition hover:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-40") NEXT
             p#dashboard-action-feedback(class="mt-3 hidden text-sm", role="status", aria-live="polite")
 
     script.
@@ -304,6 +309,26 @@ html(lang="en")
           sidebarToggle.focus();
         }
       });
+      const scheduleRows = Array.from(document.querySelectorAll('[data-schedule-row]'));
+      const schedulePageSize = 6;
+      let schedulePage = 1;
+      const schedulePageInfo = document.getElementById('schedule-page-info');
+      const schedulePrevious = document.getElementById('schedule-previous');
+      const scheduleNext = document.getElementById('schedule-next');
+      const renderSchedulePage = () => {
+        const pageCount = Math.max(1, Math.ceil(scheduleRows.length / schedulePageSize));
+        schedulePage = Math.min(schedulePage, pageCount);
+        const firstIndex = (schedulePage - 1) * schedulePageSize;
+        scheduleRows.forEach((row, index) => row.classList.toggle('hidden', index < firstIndex || index >= firstIndex + schedulePageSize));
+        schedulePageInfo.textContent = scheduleRows.length
+          ? `Showing ${firstIndex + 1}–${Math.min(firstIndex + schedulePageSize, scheduleRows.length)} of ${scheduleRows.length} appointments · Page ${schedulePage} of ${pageCount}`
+          : 'No appointments to paginate.';
+        schedulePrevious.disabled = schedulePage <= 1;
+        scheduleNext.disabled = schedulePage >= pageCount;
+      };
+      schedulePrevious.addEventListener('click', () => { if (schedulePage > 1) { schedulePage -= 1; renderSchedulePage(); } });
+      scheduleNext.addEventListener('click', () => { if (schedulePage < Math.ceil(scheduleRows.length / schedulePageSize)) { schedulePage += 1; renderSchedulePage(); } });
+      renderSchedulePage();
       const dashboardActionFeedback = document.getElementById('dashboard-action-feedback');
       document.querySelectorAll('[data-dashboard-booking-action]').forEach((button) => {
         button.addEventListener('click', async () => {

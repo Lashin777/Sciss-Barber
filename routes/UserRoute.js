@@ -18,6 +18,7 @@ import {
     renderAboutPageController,
     renderServicesPageController,
     renderProfilePageController,
+    renderReferralHistoryPageController,
     renderWalletPageController,
     renderProfileEditPageController,
     renderBookingPageController,
@@ -55,6 +56,7 @@ router.get('/signup', renderSignupPageController);
 router.get('/about', renderAboutPageController);
 router.get('/services', renderServicesPageController);
 router.get('/profile', preventCache, optionalAuth, renderProfilePageController);
+router.get('/profile/referrals', preventCache, protect, customerOnly, renderReferralHistoryPageController);
 router.get('/wallet', preventCache, protect, customerOnly, renderWalletPageController);
 router.get('/profile/edit', preventCache, optionalAuth, renderProfileEditPageController);
 router.get('/booking', preventCache,optionalAuth, renderBookingPageController);

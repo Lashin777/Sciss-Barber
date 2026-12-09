@@ -1,0 +1,340 @@
+extends ./admin-layout.pug
+
+block page_header
+  header(class="mb-8 border-b border-neutral-200 pb-6 sm:mb-10")
+    p(class="mb-2 font-mono text-[10px] tracking-[0.25em] text-neutral-400") ADMIN / ACCOUNT
+    h1(class="text-4xl font-bold leading-none tracking-[-0.06em] sm:text-6xl") Admin profile
+    p(class="mt-4 max-w-2xl text-sm leading-relaxed text-neutral-500") View and update the details connected to your administrator account.
+
+block page_content
+  - const initials = (user.name || 'Admin').split(/\s+/).filter(Boolean).map(part => part[0]).join('').slice(0, 2).toUpperCase()
+  - const createdDate = user.createdAt ? user.createdAt.toLocaleDateString('en-IN', { dateStyle: 'long', timeZone: 'Asia/Kolkata' }) : 'Unavailable'
+  section(class="mx-auto w-full max-w-4xl", aria-labelledby="admin-profile-heading")
+    div(class="overflow-hidden rounded-2xl border border-neutral-200 bg-white")
+      div(class="h-2 bg-[#00D06C]")
+      div(class="p-5 sm:p-8")
+        div(class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between")
+          div(class="flex min-w-0 items-center gap-4 sm:gap-6")
+            div(class="grid size-20 shrink-0 place-items-center overflow-hidden rounded-full bg-neutral-950 font-mono text-2xl font-bold text-[#00D06C] sm:size-24")
+              if user.profileImage
+                img#profile-avatar(src=user.profileImage, alt="Admin profile", class="h-full w-full object-cover")
+              else
+                span#profile-initials= initials
+            div(class="min-w-0")
+              p(class="mb-2 font-mono text-[9px] font-bold tracking-[0.2em] text-neutral-400") ADMINISTRATOR ACCOUNT
+              h2#admin-profile-heading(class="break-words text-2xl font-bold tracking-[-0.05em] sm:text-3xl")= user.name
+              p(class="mt-1 break-all text-sm text-neutral-500")= user.email
+          button#edit-profile(type="button", class="h-11 shrink-0 border border-neutral-950 px-5 font-mono text-[10px] font-bold tracking-[0.12em] transition hover:bg-neutral-950 hover:text-white") EDIT PROFILE
+
+        p#profile-feedback(class="mt-5 hidden rounded-lg border px-4 py-3 text-sm", role="status", aria-live="polite")
+
+        dl#profile-details(class="mt-8 grid gap-px overflow-hidden rounded-xl border border-neutral-200 bg-neutral-200 sm:grid-cols-2")
+          div(class="bg-neutral-50 p-4 sm:p-5")
+            dt(class="font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") ACCOUNT ROLE
+            dd(class="mt-2 inline-flex rounded-full bg-[#00D06C]/15 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.1em] text-green-800")= user.role
+          div(class="bg-neutral-50 p-4 sm:p-5")
+            dt(class="font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") ACCOUNT CREATED
+            dd(class="mt-2 text-sm font-semibold text-neutral-900")= createdDate
+          div(class="bg-neutral-50 p-4 sm:p-5")
+            dt(class="font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") EMAIL VERIFICATION
+            dd#profile-email-status(class=`mt-2 text-sm font-semibold ${user.isEmailVerified ? 'text-green-700' : 'text-amber-700'}`)= user.isEmailVerified ? 'Verified' : 'Not verified'
+
+        form#admin-profile-form(class="mt-8 hidden border-t border-neutral-200 pt-7", novalidate)
+          h3(class="text-xl font-bold tracking-[-0.04em]") Edit personal details
+          p(class="mt-2 text-sm leading-relaxed text-neutral-500") Your email, role, account status, and verification state cannot be changed here.
+          div(class="mt-6 grid gap-5 sm:grid-cols-2")
+            div
+              label(for="profile-name", class="mb-2 block font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-500") FULL NAME
+              input#profile-name(name="name", type="text", required, minlength="2", maxlength="80", autocomplete="name", value=user.name, class="h-11 w-full border border-neutral-200 px-3 text-sm outline-none focus:border-[#00D06C]")
+              p#name-error(class="mt-1 hidden text-xs text-red-600", role="alert")
+            div(class="sm:col-span-2")
+              label(for="profile-image", class="mb-2 block font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-500") PROFILE IMAGE
+              input#profile-image(name="profileImage", type="file", accept="image/jpeg,image/png,image/webp,image/gif", class="block w-full text-sm text-neutral-600 file:mr-4 file:border-0 file:bg-neutral-950 file:px-4 file:py-2.5 file:font-mono file:text-[9px] file:font-bold file:tracking-[0.1em] file:text-white hover:file:bg-[#00D06C] hover:file:text-black")
+              p(class="mt-2 text-xs text-neutral-400") JPEG, PNG, WebP, or GIF · Maximum 2 MB
+          div(class="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end")
+            button#cancel-profile-edit(type="button", class="h-11 border border-neutral-200 px-5 font-mono text-[10px] font-bold tracking-[0.1em] transition hover:border-neutral-950") CANCEL
+            button#save-profile(type="submit", class="h-11 bg-[#00D06C] px-5 font-mono text-[10px] font-bold tracking-[0.1em] text-black transition hover:bg-neutral-950 hover:text-white") SAVE CHANGES
+
+    section#admin-password-section(class="mt-6 hidden rounded-2xl border border-neutral-200 bg-white p-5 sm:p-8", aria-labelledby="admin-password-heading")
+      p(class="mb-2 font-mono text-[9px] font-bold tracking-[0.2em] text-neutral-400") SECURITY / PASSWORD
+      h2#admin-password-heading(class="text-2xl font-bold tracking-[-0.05em]") Change password
+      p(class="mt-2 text-sm text-neutral-500") Changing your password signs out existing admin sessions.
+      p#password-feedback(class="mt-5 hidden rounded-lg border px-4 py-3 text-sm", role="status", aria-live="polite")
+      form#admin-password-form(class="mt-6", novalidate)
+        div(class="grid gap-5 sm:grid-cols-2")
+          div(class="sm:col-span-2")
+            label(for="current-password", class="mb-2 block font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-500") CURRENT PASSWORD
+            input#current-password(name="currentPassword", type="password", required, autocomplete="current-password", class="h-11 w-full border border-neutral-200 px-3 text-sm outline-none focus:border-[#00D06C]")
+            p#current-password-error(class="mt-1 hidden text-xs text-red-600", role="alert")
+          div
+            label(for="new-password", class="mb-2 block font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-500") NEW PASSWORD
+            input#new-password(name="newPassword", type="password", required, minlength="8", autocomplete="new-password", class="h-11 w-full border border-neutral-200 px-3 text-sm outline-none focus:border-[#00D06C]")
+            p#new-password-error(class="mt-1 hidden text-xs text-red-600", role="alert")
+          div
+            label(for="confirm-password", class="mb-2 block font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-500") CONFIRM NEW PASSWORD
+            input#confirm-password(name="confirmPassword", type="password", required, minlength="8", autocomplete="new-password", class="h-11 w-full border border-neutral-200 px-3 text-sm outline-none focus:border-[#00D06C]")
+            p#confirm-password-error(class="mt-1 hidden text-xs text-red-600", role="alert")
+        div(class="mt-6 flex justify-end")
+          button#save-password(type="submit", class="h-11 bg-neutral-950 px-5 font-mono text-[10px] font-bold tracking-[0.1em] text-white transition hover:bg-[#00D06C] hover:text-black") CHANGE PASSWORD
+
+    section#admin-email-section(class="mt-6 hidden rounded-2xl border border-neutral-200 bg-white p-5 sm:p-8", aria-labelledby="admin-email-heading")
+      p(class="mb-2 font-mono text-[9px] font-bold tracking-[0.2em] text-neutral-400") SECURITY / EMAIL
+      h2#admin-email-heading(class="text-2xl font-bold tracking-[-0.05em]") Change email address
+      p(class="mt-2 text-sm text-neutral-500") Verify the new address with a one-time code before it replaces your current email.
+      p#email-feedback(class="mt-5 hidden rounded-lg border px-4 py-3 text-sm", role="status", aria-live="polite")
+      form#admin-email-request-form(class="mt-6", novalidate)
+        label(for="new-email", class="mb-2 block font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-500") NEW EMAIL ADDRESS
+        div(class="flex flex-col gap-3 sm:flex-row")
+          input#new-email(name="email", type="email", required, autocomplete="email", placeholder="name@example.com", class="h-11 min-w-0 flex-1 border border-neutral-200 px-3 text-sm outline-none focus:border-[#00D06C]")
+          button#request-email-code(type="submit", class="h-11 bg-neutral-950 px-5 font-mono text-[10px] font-bold tracking-[0.1em] text-white transition hover:bg-[#00D06C] hover:text-black") SEND CODE
+        p#new-email-error(class="mt-1 hidden text-xs text-red-600", role="alert")
+      form#admin-email-verify-form(class="mt-5 hidden", novalidate)
+        label(for="admin-email-otp", class="mb-2 block font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-500") SIX-DIGIT VERIFICATION CODE
+        div(class="flex flex-col gap-3 sm:flex-row")
+          input#admin-email-otp(name="otp", type="text", required, inputmode="numeric", autocomplete="one-time-code", maxlength="6", class="h-11 min-w-0 flex-1 border border-neutral-200 px-3 font-mono text-sm tracking-[0.2em] outline-none focus:border-[#00D06C]")
+          button#verify-email-code(type="submit", class="h-11 bg-[#00D06C] px-5 font-mono text-[10px] font-bold tracking-[0.1em] text-black transition hover:bg-neutral-950 hover:text-white") VERIFY EMAIL
+        p#admin-email-otp-error(class="mt-1 hidden text-xs text-red-600", role="alert")
+        div(class="mt-3 flex flex-wrap items-center gap-3 text-xs text-neutral-500")
+          span#email-resend-countdown(role="status", aria-live="polite")
+          button#resend-email-code(type="button", disabled, class="font-bold text-neutral-900 underline decoration-[#00D06C] underline-offset-4 disabled:cursor-not-allowed disabled:opacity-40") RESEND CODE
+      button#close-profile-edit(type="button", class="mt-7 h-11 border border-neutral-200 px-5 font-mono text-[10px] font-bold tracking-[0.1em] transition hover:border-neutral-950") DONE EDITING
+
+  script.
+    (() => {
+      const form = document.getElementById('admin-profile-form');
+      const details = document.getElementById('profile-details');
+      const profileFeedback = document.getElementById('profile-feedback');
+      const nameInput = document.getElementById('profile-name');
+      const imageInput = document.getElementById('profile-image');
+      const saveButton = document.getElementById('save-profile');
+      const original = { image: document.getElementById('profile-avatar')?.src || '', initials: document.getElementById('profile-initials')?.textContent || '' };
+      let previewUrl = '';
+      const showFeedback = (target, message, success) => {
+        target.textContent = message;
+        target.className = `mt-5 rounded-lg border px-4 py-3 text-sm ${success ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-700'}`;
+      };
+      const clearFieldError = (id) => { const error = document.getElementById(`${id}-error`); error.textContent = ''; error.classList.add('hidden'); };
+      const showFieldError = (field, message) => {
+        const targetId = { currentPassword: 'current-password', newPassword: 'new-password', confirmPassword: 'confirm-password', email: 'new-email', otp: 'admin-email-otp' }[field];
+        if (!targetId) return false;
+        const target = document.getElementById(`${targetId}-error`);
+        target.textContent = message;
+        target.classList.remove('hidden');
+        return true;
+      };
+      document.getElementById('edit-profile').addEventListener('click', () => {
+        form.classList.remove('hidden');
+        document.getElementById('admin-password-section').classList.remove('hidden');
+        document.getElementById('admin-email-section').classList.remove('hidden');
+        details.classList.add('hidden');
+        profileFeedback.classList.add('hidden');
+      });
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        saveButton.disabled = true;
+        saveButton.textContent = 'SAVING…';
+        const data = new FormData();
+        data.set('name', nameInput.value.trim());
+        if (imageInput.files[0]) data.set('profileImage', imageInput.files[0]);
+        try {
+          const response = await fetch('/api/admin/profile', { method: 'PATCH', credentials: 'same-origin', body: data, headers: { Accept: 'application/json' } });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message || 'Profile could not be updated.');
+          document.getElementById('admin-profile-heading').textContent = result.user.name;
+          const initials = result.user.name.split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+          const initialsElement = document.getElementById('profile-initials');
+          if (initialsElement) initialsElement.textContent = initials;
+          nameInput.value = result.user.name;
+          nameInput.defaultValue = nameInput.value;
+          const returnedImage = result.user.profileImage || '';
+          original.image = returnedImage;
+          original.initials = initials;
+          if (returnedImage) {
+            let avatar = document.getElementById('profile-avatar');
+            if (!avatar) {
+              avatar = document.createElement('img');
+              avatar.id = 'profile-avatar';
+              avatar.alt = 'Admin profile';
+              avatar.className = 'h-full w-full object-cover';
+              document.getElementById('profile-initials')?.replaceWith(avatar);
+            }
+            avatar.src = returnedImage;
+          }
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          previewUrl = '';
+          imageInput.value = '';
+          showFeedback(profileFeedback, 'Profile updated successfully.', true);
+          form.classList.add('hidden');
+          details.classList.remove('hidden');
+        } catch (error) {
+          showFeedback(profileFeedback, error.message || 'Profile could not be updated.', false);
+        } finally {
+          saveButton.disabled = false;
+          saveButton.textContent = 'SAVE CHANGES';
+        }
+      });
+      imageInput.addEventListener('change', () => {
+        const file = imageInput.files[0];
+        if (!file) return;
+        let avatar = document.getElementById('profile-avatar');
+        if (!avatar) {
+          avatar = document.createElement('img');
+          avatar.id = 'profile-avatar';
+          avatar.alt = 'Admin profile';
+          avatar.className = 'h-full w-full object-cover';
+          document.getElementById('profile-initials').replaceWith(avatar);
+        }
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        avatar.src = previewUrl;
+      });
+      document.getElementById('cancel-profile-edit').addEventListener('click', () => {
+        const avatar = document.getElementById('profile-avatar');
+        if (avatar && original.image) avatar.src = original.image;
+        else if (avatar) {
+          const fallback = document.createElement('span');
+          fallback.id = 'profile-initials';
+          fallback.textContent = original.initials;
+          avatar.replaceWith(fallback);
+        }
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = '';
+      });
+
+      const passwordForm = document.getElementById('admin-password-form');
+      const passwordFeedback = document.getElementById('password-feedback');
+      const passwordButton = document.getElementById('save-password');
+      ['current-password', 'new-password', 'confirm-password'].forEach((id) => document.getElementById(id).addEventListener('input', () => clearFieldError(id)));
+      passwordForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const currentPassword = document.getElementById('current-password').value;
+        const newPassword = document.getElementById('new-password').value;
+        const confirmPassword = document.getElementById('confirm-password').value;
+        if (!currentPassword) return showFieldError('currentPassword', 'Enter your current password.');
+        if (newPassword.length < 8) return showFieldError('newPassword', 'New password must be at least 8 characters.');
+        if (newPassword !== confirmPassword) return showFieldError('confirmPassword', 'New passwords do not match.');
+        passwordButton.disabled = true;
+        passwordButton.textContent = 'UPDATING…';
+        try {
+          const response = await fetch('/api/admin/profile/password', { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ currentPassword, newPassword, confirmPassword }) });
+          const result = await response.json();
+          if (!response.ok) {
+            if (!showFieldError(result.field, result.message)) showFeedback(passwordFeedback, result.message || 'Could not change password.', false);
+            return;
+          }
+          passwordForm.reset();
+          showFeedback(passwordFeedback, result.message, true);
+          window.setTimeout(() => { window.location.href = '/admin/login'; }, 1800);
+        } catch (error) {
+          showFeedback(passwordFeedback, 'Network error. Check your connection and try again.', false);
+        } finally {
+          passwordButton.disabled = false;
+          passwordButton.textContent = 'CHANGE PASSWORD';
+        }
+      });
+
+      const emailForm = document.getElementById('admin-email-request-form');
+      const verifyForm = document.getElementById('admin-email-verify-form');
+      const emailInput = document.getElementById('new-email');
+      const otpInput = document.getElementById('admin-email-otp');
+      const emailFeedback = document.getElementById('email-feedback');
+      const requestButton = document.getElementById('request-email-code');
+      const verifyButton = document.getElementById('verify-email-code');
+      const resendButton = document.getElementById('resend-email-code');
+      const countdownLabel = document.getElementById('email-resend-countdown');
+      let resendTimer;
+      let emailChallengeActive = false;
+      const closeEditProfile = () => {
+        form.reset();
+        passwordForm.reset();
+        emailForm.reset();
+        verifyForm.reset();
+        form.classList.add('hidden');
+        document.getElementById('admin-password-section').classList.add('hidden');
+        document.getElementById('admin-email-section').classList.add('hidden');
+        details.classList.remove('hidden');
+        profileFeedback.classList.add('hidden');
+      };
+      document.getElementById('cancel-profile-edit').addEventListener('click', closeEditProfile);
+      document.getElementById('close-profile-edit').addEventListener('click', closeEditProfile);
+      const startCountdown = (seconds) => {
+        window.clearInterval(resendTimer);
+        let remaining = Math.max(0, Number(seconds) || 0);
+        resendButton.disabled = remaining > 0;
+        const updateCountdown = () => {
+          countdownLabel.textContent = remaining > 0 ? `Resend available in ${remaining}s` : 'You can request another code.';
+          resendButton.disabled = remaining > 0;
+          if (remaining <= 0) return window.clearInterval(resendTimer);
+          remaining -= 1;
+        };
+        updateCountdown();
+        if (remaining > 0) resendTimer = window.setInterval(updateCountdown, 1000);
+      };
+      const requestCode = async () => {
+        clearFieldError('new-email');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) return showFieldError('email', 'Enter a valid email address.');
+        requestButton.disabled = true;
+        resendButton.disabled = true;
+        requestButton.textContent = 'SENDING…';
+        try {
+          const response = await fetch('/api/admin/profile/email/request', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ email: emailInput.value.trim() }) });
+          const result = await response.json();
+          if (!response.ok) {
+            if (result.field === 'email') showFieldError('email', result.message);
+            else showFeedback(emailFeedback, result.message || 'Could not send the verification code.', false);
+            if (result.retryAfterSeconds) {
+              emailChallengeActive = true;
+              emailInput.readOnly = true;
+              verifyForm.classList.remove('hidden');
+              startCountdown(result.retryAfterSeconds);
+            }
+            return;
+          }
+          verifyForm.classList.remove('hidden');
+          emailChallengeActive = true;
+          emailInput.readOnly = true;
+          showFeedback(emailFeedback, result.message, true);
+          startCountdown(result.resendAfterSeconds);
+        } catch (error) {
+          showFeedback(emailFeedback, 'Network error. Check your connection and try again.', false);
+        } finally {
+          requestButton.disabled = emailChallengeActive;
+          requestButton.textContent = 'SEND CODE';
+        }
+      };
+      emailInput.addEventListener('input', () => clearFieldError('new-email'));
+      otpInput.addEventListener('input', () => clearFieldError('admin-email-otp'));
+      emailForm.addEventListener('submit', async (event) => { event.preventDefault(); await requestCode(); });
+      resendButton.addEventListener('click', requestCode);
+      verifyForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearFieldError('admin-email-otp');
+        if (!/^\d{6}$/.test(otpInput.value.trim())) return showFieldError('otp', 'Enter the six-digit verification code.');
+        verifyButton.disabled = true;
+        verifyButton.textContent = 'VERIFYING…';
+        try {
+          const response = await fetch('/api/admin/profile/email/verify', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ email: emailInput.value.trim(), otp: otpInput.value.trim() }) });
+          const result = await response.json();
+          if (!response.ok) {
+            if (!showFieldError(result.field, result.message)) showFeedback(emailFeedback, result.message || 'Could not verify the new email.', false);
+            if (result.field === 'email') emailInput.readOnly = false;
+            if (result.retryAfterSeconds) startCountdown(result.retryAfterSeconds);
+            return;
+          }
+          document.querySelector('#admin-profile-heading + p').textContent = result.email;
+          document.getElementById('profile-email-status').textContent = 'Verified';
+          document.getElementById('profile-email-status').className = 'mt-2 text-sm font-semibold text-green-700';
+          showFeedback(emailFeedback, result.message, true);
+          emailForm.classList.add('hidden');
+          verifyForm.classList.add('hidden');
+          emailChallengeActive = false;
+        } catch (error) {
+          showFeedback(emailFeedback, 'Network error. Check your connection and try again.', false);
+        } finally {
+          verifyButton.disabled = false;
+          verifyButton.textContent = 'VERIFY EMAIL';
+          requestButton.disabled = emailChallengeActive;
+        }
+      });
+    })();
