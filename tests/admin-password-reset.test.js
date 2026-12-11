@@ -5,8 +5,12 @@ import { comparePassword } from '../utils/passwordUtils.js';
 import { requestAdminPasswordReset, resetAdminPassword } from '../services/adminService.js';
 
 const makeQuery = (value) => ({
-    select() { return this; },
-    then(resolve, reject) { return Promise.resolve(value).then(resolve, reject); }
+    select() {
+        return this;
+    },
+    then(resolve, reject) {
+        return Promise.resolve(value).then(resolve, reject);
+    },
 });
 
 test('admin reset request sends an OTP only for an active admin account', async () => {
@@ -22,9 +26,14 @@ test('admin reset request sends an OTP only for an active admin account', async 
             sentOtp = { email, purpose };
         });
         assert.deepEqual(requestedFilter, {
-            email: 'admin@example.invalid', role: 'ADMIN', status: 'ACTIVE'
+            email: 'admin@example.invalid',
+            role: 'ADMIN',
+            status: 'ACTIVE',
         });
-        assert.deepEqual(sentOtp, { email: 'admin@example.invalid', purpose: 'ADMIN_PASSWORD_RESET' });
+        assert.deepEqual(sentOtp, {
+            email: 'admin@example.invalid',
+            purpose: 'ADMIN_PASSWORD_RESET',
+        });
     } finally {
         User.findOne = originalFindOne;
     }
@@ -43,9 +52,14 @@ test('admin password reset consumes its scoped OTP and revokes existing sessions
             update = changes;
             return { matchedCount: 1 };
         };
-        await resetAdminPassword('ADMIN@EXAMPLE.INVALID', '123456', 'a-new-strong-password', async (...args) => {
-            consumedOtp = args;
-        });
+        await resetAdminPassword(
+            'ADMIN@EXAMPLE.INVALID',
+            '123456',
+            'a-new-strong-password',
+            async (...args) => {
+                consumedOtp = args;
+            }
+        );
 
         assert.deepEqual(consumedOtp, ['admin@example.invalid', '123456', 'ADMIN_PASSWORD_RESET']);
         assert.deepEqual(updateFilter, { _id: 'admin-id', role: 'ADMIN', status: 'ACTIVE' });

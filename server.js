@@ -11,17 +11,16 @@ const startServer = async () => {
 
         try {
             await verifyEmailConnection();
-            console.log("SMTP connection verified");
+            console.log('SMTP connection verified');
         } catch (error) {
-            console.error("SMTP connection failed:", error.message);
+            console.error('SMTP connection failed:', error.message);
         }
 
         app.listen(process.env.PORT, () => {
-            console.log("Server is running");
+            console.log('Server is running');
         });
-
     } catch (error) {
-        console.error("Server startup failed:", error.message);
+        console.error('Server startup failed:', error.message);
         process.exit(1);
     }
 };

@@ -4,25 +4,35 @@ import { generateOtp, verifyOtp, resendOtp, consumeOtp } from './otpService.js';
 import jwt from 'jsonwebtoken';
 import { generateReferralCode } from '../utils/referralCode.js';
 
-
-
-const UsersignUp = async (email, name, password, phone, otpSender = generateOtp, referralCode = '') => {
+const UsersignUp = async (
+    email,
+    name,
+    password,
+    phone,
+    otpSender = generateOtp,
+    referralCode = ''
+) => {
     const normalizedEmail = String(email).trim().toLowerCase();
     const normalizedPhone = String(phone).trim();
 
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
-        throw new Error("User Already Exists");
+        throw new Error('User Already Exists');
     }
 
-    const normalizedReferralCode = String(referralCode || '').trim().toUpperCase();
+    const normalizedReferralCode = String(referralCode || '')
+        .trim()
+        .toUpperCase();
     let referrerId;
     if (normalizedReferralCode) {
         const referrer = await User.findOne({
-            referralCode: { $regex: `^${normalizedReferralCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' },
+            referralCode: {
+                $regex: `^${normalizedReferralCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+                $options: 'i',
+            },
             role: 'CUSTOMER',
             status: 'ACTIVE',
-            isEmailVerified: true
+            isEmailVerified: true,
         }).select('_id email phone');
 
         if (!referrer) throw new Error('Referral code is invalid or unavailable');
@@ -37,19 +47,20 @@ const UsersignUp = async (email, name, password, phone, otpSender = generateOtp,
 
     const hashedPassword = await hashPassword(password);
 
-    await otpSender(normalizedEmail,'EMAIL_VERIFICATION',{
-        name:name.trim(),
-        password:hashedPassword,
+    await otpSender(normalizedEmail, 'EMAIL_VERIFICATION', {
+        name: name.trim(),
+        password: hashedPassword,
         phone: normalizedPhone,
-        ...(normalizedReferralCode ? {
-            referralCode: normalizedReferralCode,
-            referrerId
-        } : {})
+        ...(normalizedReferralCode
+            ? {
+                  referralCode: normalizedReferralCode,
+                  referrerId,
+              }
+            : {}),
     });
 
-    return {email:normalizedEmail}
-
-}
+    return { email: normalizedEmail };
+};
 
 const ensureUserReferralCode = async (userId) => {
     const user = await User.findById(userId).select('referralCode').lean();
@@ -65,11 +76,11 @@ const ensureUserReferralCode = async (userId) => {
                     $or: [
                         { referralCode: { $exists: false } },
                         { referralCode: null },
-                        { referralCode: '' }
-                    ]
+                        { referralCode: '' },
+                    ],
                 },
                 { $set: { referralCode } },
-                { new: true, runValidators: true }
+                { returnDocument: 'after', runValidators: true }
             ).select('referralCode');
 
             if (updatedUser?.referralCode) return updatedUser.referralCode;
@@ -85,7 +96,9 @@ const ensureUserReferralCode = async (userId) => {
 };
 
 const getPasswordLoginAccount = async (email) => {
-    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const normalizedEmail = String(email || '')
+        .trim()
+        .toLowerCase();
     const user = await User.findOne({ email: normalizedEmail });
     if (!user || user.role !== 'CUSTOMER') {
         throw new Error('No Account With This EMAIL');
@@ -95,12 +108,12 @@ const getPasswordLoginAccount = async (email) => {
         throw new Error('This account uses Google sign-in. Manage your password through Google.');
     }
     return user;
-}
+};
 
 const forgetPassword = async (email) => {
     await getPasswordLoginAccount(email);
-    await generateOtp(email, 'PASSWORD_RESET')
-}
+    await generateOtp(email, 'PASSWORD_RESET');
+};
 
 const resetPassword = async (email, otp, newpassword) => {
     const user = await getPasswordLoginAccount(email);
@@ -111,52 +124,49 @@ const resetPassword = async (email, otp, newpassword) => {
         { _id: user._id },
         {
             $set: { password: hashedPassword },
-            $inc: { tokenVersion: 1 }
+            $inc: { tokenVersion: 1 },
         }
     );
-}
-
+};
 
 const userLogin = async (email, password) => {
-    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const normalizedEmail = String(email || '')
+        .trim()
+        .toLowerCase();
     const user = await User.findOne({ email: normalizedEmail });
 
-
     if (!user || user.role !== 'CUSTOMER') {
-        throw new Error("Invalid Email Or Password");
+        throw new Error('Invalid Email Or Password');
     }
     const ismatch = await comparePassword(password, user.password);
     if (!ismatch) {
-        throw new Error("Invalid Email Or Password");
+        throw new Error('Invalid Email Or Password');
     }
     if (user.status === 'BLOCKED') {
-        throw new Error("Your Account Is Blocked");
+        throw new Error('Your Account Is Blocked');
     }
     if (!user.isEmailVerified) {
-        throw new Error("Please Verify Your Email first");
+        throw new Error('Please Verify Your Email first');
     }
-
 
     const token = jwt.sign(
         {
             id: user._id,
             role: user.role,
-            tokenVersion: user.tokenVersion
-
+            tokenVersion: user.tokenVersion,
         },
         process.env.JWT_SECRET,
         { expiresIn: '1d' }
-    )
+    );
     return {
         token,
         user: {
             id: user._id,
             name: user.name,
-            email: user.email
-        }
+            email: user.email,
+        },
     };
-}
-
+};
 
 const UpdateUserProfile = async (userId, updates) => {
     const fields = {};
@@ -180,7 +190,7 @@ const UpdateUserProfile = async (userId, updates) => {
 
     if (!updatedUser) throw new Error('User not found');
     return updatedUser;
-}
+};
 
 const changeUserPassword = async (userId, currentPassword, newPassword) => {
     const user = await User.findById(userId);
@@ -194,18 +204,18 @@ const changeUserPassword = async (userId, currentPassword, newPassword) => {
     if (newPassword.length < 8) throw new Error('New password must be at least 8 characters');
 
     const newPasswordMatches = await comparePassword(newPassword, user.password);
-    if (newPasswordMatches) throw new Error('Choose a new password different from your current password');
+    if (newPasswordMatches)
+        throw new Error('Choose a new password different from your current password');
 
     const hashedPassword = await hashPassword(newPassword);
     await User.updateOne(
         { _id: userId },
         {
             $set: { password: hashedPassword },
-            $inc: { tokenVersion: 1 }
+            $inc: { tokenVersion: 1 },
         }
     );
 };
-
 
 const sendEmailChangeOtp = async (userId, newEmail) => {
     const normalizedEmail = typeof newEmail === 'string' ? newEmail.trim().toLowerCase() : '';
@@ -215,7 +225,8 @@ const sendEmailChangeOtp = async (userId, newEmail) => {
 
     const user = await User.findById(userId);
     if (!user || user.role !== 'CUSTOMER') throw new Error('Customer account not found');
-    if (user.email.toLowerCase() === normalizedEmail) throw new Error('This is already your current email');
+    if (user.email.toLowerCase() === normalizedEmail)
+        throw new Error('This is already your current email');
 
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) throw new Error('An account already uses this email address');
@@ -229,7 +240,8 @@ const verifyEmailChangeOtp = async (userId, newEmail, otp) => {
 
     const user = await User.findById(userId);
     if (!user || user.role !== 'CUSTOMER') throw new Error('Customer account not found');
-    if (user.email.toLowerCase() === normalizedEmail) throw new Error('This is already your current email');
+    if (user.email.toLowerCase() === normalizedEmail)
+        throw new Error('This is already your current email');
 
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) throw new Error('An account already uses this email address');
@@ -240,7 +252,7 @@ const verifyEmailChangeOtp = async (userId, newEmail, otp) => {
         const updatedUser = await User.findByIdAndUpdate(
             userId,
             { $set: { email: normalizedEmail, isEmailVerified: true } },
-            { new: true, runValidators: true, select: '-password' }
+            { returnDocument: 'after', runValidators: true, select: '-password' }
         );
         if (!updatedUser) throw new Error('Customer account not found');
         return updatedUser;
@@ -249,8 +261,6 @@ const verifyEmailChangeOtp = async (userId, newEmail, otp) => {
         throw error;
     }
 };
-
-
 
 export {
     UsersignUp,
@@ -261,5 +271,5 @@ export {
     changeUserPassword,
     sendEmailChangeOtp,
     verifyEmailChangeOtp,
-    ensureUserReferralCode
-}
+    ensureUserReferralCode,
+};

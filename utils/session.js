@@ -4,14 +4,13 @@ const sessionCookieOptions = {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
-    path: '/'
+    path: '/',
 };
-
 
 const setUserSessionCookie = (res, token) => {
     res.cookie('token', token, {
         ...sessionCookieOptions,
-        maxAge: USER_SESSION_MAX_AGE
+        maxAge: USER_SESSION_MAX_AGE,
     });
 };
 
@@ -19,11 +18,10 @@ const clearUserSessionCookie = (res) => {
     res.clearCookie('token', sessionCookieOptions);
 };
 
-
 const setAdminSessionCookie = (res, token) => {
     res.cookie('admin_token', token, {
         ...sessionCookieOptions,
-        maxAge: USER_SESSION_MAX_AGE
+        maxAge: USER_SESSION_MAX_AGE,
     });
 };
 
@@ -35,5 +33,5 @@ export {
     setUserSessionCookie,
     clearUserSessionCookie,
     setAdminSessionCookie,
-    clearAdminSessionCookie
+    clearAdminSessionCookie,
 };

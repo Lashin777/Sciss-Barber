@@ -14,7 +14,7 @@ const invokeValidation = (bookingId) => {
         json(body) {
             payload = body;
             return this;
-        }
+        },
     };
 
     validationBookingId({ params: { bookingId } }, res, () => {
@@ -28,7 +28,7 @@ test('booking ID validator accepts a 24-character hexadecimal ID', () => {
     assert.deepEqual(invokeValidation('65aa00000000000000000001'), {
         statusCode: undefined,
         payload: undefined,
-        nextCalled: true
+        nextCalled: true,
     });
 });
 

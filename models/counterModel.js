@@ -1,16 +1,16 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
 const counterSchema = new mongoose.Schema({
     _id: {
         type: String,
-        required: true
+        required: true,
     },
     sequence: {
         type: Number,
-        default: 0
-    }
+        default: 0,
+    },
 });
 
-const Counter = mongoose.model("Counter", counterSchema);
+const Counter = mongoose.model('Counter', counterSchema);
 
 export default Counter;

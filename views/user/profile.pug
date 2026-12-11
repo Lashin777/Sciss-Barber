@@ -1,376 +1,514 @@
 extends ../layouts/minimal
 
 block content
-  section(class="mx-auto w-full max-w-6xl flex-1 py-5 sm:py-8")
-    nav(class="mb-8 flex items-center justify-between border-b border-neutral-200 pb-4")
-      a(href="/", class="font-mono text-base font-bold tracking-[-0.08em] transition hover:text-[#00D06C]") SCISS’
-      div(class="flex items-center gap-3")
-        span(class="hidden font-mono text-[9px] tracking-[0.18em] text-neutral-400 sm:block") MEMBER SPACE
-        a(href="/services", class="inline-flex h-9 items-center rounded-full border border-neutral-200 px-4 font-mono text-[9px] font-bold tracking-[0.1em] transition hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black") SERVICES
-        button#profile-theme-toggle(type="button", aria-label="Switch theme", class="grid size-9 place-items-center rounded-full border border-neutral-200 text-base transition hover:border-[#00D06C] hover:bg-[#00D06C]") ◐
-        //- Worked by Codex: provide direct customer logout from the profile header.
-        form(action="/api/user/logout", method="POST")
-          button(type="submit", class="inline-flex h-9 items-center gap-2 rounded-full border border-neutral-200 px-4 font-mono text-[9px] font-bold tracking-[0.1em] transition hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black") LOG OUT
-        a(href="/", class="inline-flex h-9 items-center gap-2 rounded-full border border-neutral-200 px-4 font-mono text-[9px] font-bold tracking-[0.1em] transition hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black")
-          span(aria-hidden="true") ←
-          | HOME
+    section.mx-auto.w-full.max-w-6xl.flex-1.py-5(class='sm:py-8')
+        nav.mb-8.flex.items-center.justify-between.border-b.border-neutral-200.pb-4
+            a.font-mono.text-base.font-bold.transition(
+                href='/',
+                class='tracking-[-0.08em] hover:text-[#00D06C]'
+            ) SCISS’
+            .flex.items-center.gap-3
+                span.hidden.font-mono.text-neutral-400(class='text-[9px] tracking-[0.18em] sm:block') MEMBER SPACE
+                a.inline-flex.h-9.items-center.rounded-full.border.border-neutral-200.px-4.font-mono.font-bold.transition(
+                    href='/services',
+                    class='text-[9px] tracking-[0.1em] hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black'
+                ) SERVICES
+                button#profile-theme-toggle.grid.size-9.place-items-center.rounded-full.border.border-neutral-200.text-base.transition(
+                    type='button',
+                    aria-label='Switch theme',
+                    class='hover:border-[#00D06C] hover:bg-[#00D06C]'
+                ) ◐
+                //- Worked by Codex: provide direct customer logout from the profile header.
+                form(action='/api/user/logout', method='POST')
+                    button.inline-flex.h-9.items-center.gap-2.rounded-full.border.border-neutral-200.px-4.font-mono.font-bold.transition(
+                        type='submit',
+                        class='text-[9px] tracking-[0.1em] hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black'
+                    ) LOG OUT
+                a.inline-flex.h-9.items-center.gap-2.rounded-full.border.border-neutral-200.px-4.font-mono.font-bold.transition(
+                    href='/',
+                    class='text-[9px] tracking-[0.1em] hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black'
+                )
+                    span(aria-hidden='true') ←
+                    | HOME
 
-    header(class="mb-8 flex flex-col justify-between gap-5 sm:mb-10 sm:flex-row sm:items-end")
-      div
-        p(class="mb-3 font-mono text-[10px] tracking-[0.28em] text-neutral-400") MEMBER SPACE / 01
-        h1(class="max-w-2xl text-4xl font-bold leading-[0.94] tracking-[-0.06em] sm:text-6xl") Your look.<br>Your details.
-        p(class="mt-4 text-sm text-neutral-500 sm:text-base") Keep your profile details up to date.
-      div(class="flex flex-wrap gap-3")
-        a(href="/profile/edit", class="inline-flex h-12 items-center justify-center gap-3 rounded-full bg-neutral-950 px-6 font-mono text-[10px] font-bold tracking-[0.13em] text-white transition hover:bg-[#00D06C] hover:text-black")
-          span EDIT PROFILE
-          span(aria-hidden="true") ↗
-
-    div(class="grid gap-5 lg:grid-cols-2")
-      div(class="space-y-5 lg:col-span-2")
-        article(class="profile-hero-panel relative isolate overflow-hidden rounded-[1.75rem] bg-neutral-950 p-6 text-white sm:p-8")
-          div(class="pointer-events-none absolute -right-10 -top-16 -z-10 size-64 rounded-full border-[35px] border-[#00D06C]/15")
-          div(class="pointer-events-none absolute -right-3 -top-9 -z-10 size-48 rounded-full border border-[#00D06C]/40")
-          div(class="flex flex-col gap-6 sm:flex-row sm:items-center")
-            div(class="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-full border border-white/20 bg-[#00D06C] text-black")
-              if user.profileImage
-                img(src=user.profileImage, alt="Profile picture", class="absolute inset-0 h-full w-full rounded-full object-cover")
-              else
-                span(class="font-mono text-3xl font-bold tracking-[-0.1em]")= user.name.split(' ').map(part => part[0]).join('').toUpperCase()
-            div(class="min-w-0")
-              p(class="mb-2 font-mono text-[9px] tracking-[0.24em] text-white/50") SCISS’ MEMBER
-              h2(class="text-3xl font-bold leading-none tracking-[-0.05em] text-white sm:text-4xl")=user.name
-              //- Worked by Codex: remove the profile's saved-location display with address management.
-            div(class="sm:ml-auto sm:self-start")
-              span(class="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 font-mono text-[9px] tracking-[0.12em] text-white/70")
-                span(class="size-1.5 rounded-full bg-[#00D06C]")
-                | SCISS’ MEMBER
-          div(class="mt-8 grid gap-4 border-t border-white/15 pt-5 sm:grid-cols-2")
+        header.mb-8.flex.flex-col.justify-between.gap-5(class='sm:mb-10 sm:flex-row sm:items-end')
             div
-              p(class="font-mono text-[9px] tracking-[0.2em] text-white/45") EMAIL ADDRESS
-              p(class="mt-2 break-all text-sm font-medium")=user.email
-              span(class="mt-2 inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.08em] text-[#00D06C]")
-                span(class="grid size-3 place-items-center rounded-full bg-[#00D06C] text-[8px] text-black") ✓
-                | VERIFIED
-            div
-              p(class="font-mono text-[9px] tracking-[0.2em] text-white/45") PHONE NUMBER
-              p(class="mt-2 text-sm font-medium")=user.phone
-              span(class="mt-2 font-mono text-[9px] tracking-[0.08em] text-white/45") AVAILABLE FOR APPOINTMENT UPDATES
+                p.mb-3.font-mono.text-neutral-400(class='text-[10px] tracking-[0.28em]') MEMBER SPACE / 01
+                h1.max-w-2xl.text-4xl.font-bold(class='leading-[0.94] tracking-[-0.06em] sm:text-6xl') Your look.<br>Your details.
+                p.mt-4.text-sm.text-neutral-500(class='sm:text-base') Keep your profile details up to date.
+            .flex.flex-wrap.gap-3
+                a.inline-flex.h-12.items-center.justify-center.gap-3.rounded-full.bg-neutral-950.px-6.font-mono.font-bold.text-white.transition(
+                    href='/profile/edit',
+                    class='text-[10px] tracking-[0.13em] hover:bg-[#00D06C] hover:text-black'
+                )
+                    span EDIT PROFILE
+                    span(aria-hidden='true') ↗
 
-    div(class="mt-5 grid gap-5 sm:grid-cols-2")
-      section(class="relative overflow-hidden rounded-[1.75rem] border border-neutral-200 p-6 sm:p-8", aria-labelledby="referral-heading")
-        a(href="/profile/referrals", aria-label="Open referral history", class="absolute inset-0 z-0 rounded-[1.75rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00D06C]")
-        div(class="pointer-events-none relative z-10")
-          p(class="mb-2 font-mono text-[9px] tracking-[0.24em] text-neutral-400") SHARE YOUR REFERRAL CODE
-          h2#referral-heading(class="text-2xl font-bold tracking-[-0.04em]") Refer a friend
-          p(class="mt-3 text-sm leading-relaxed text-neutral-500") When a friend signs up with your code and completes their first booking, ₹50 is credited to your wallet.
-          div(class="mt-5 flex items-center justify-between gap-3 rounded-xl border border-dashed border-neutral-300 px-4 py-3")
-            span#referral-code(class="font-mono text-xs font-bold tracking-[0.1em]")= user.referralCode
-            button#copy-referral-code(type="button", class="pointer-events-auto relative z-20 font-mono text-[9px] font-bold tracking-[0.1em] text-neutral-500 transition hover:text-[#00D06C]") COPY
-          p#referral-copy-feedback(class="mt-3 hidden text-xs font-medium text-green-700", role="status") Referral code copied.
-          p(class="mt-4 font-mono text-[9px] font-bold tracking-[0.12em] text-neutral-500") VIEW REFERRAL HISTORY →
+        .grid.gap-5(class='lg:grid-cols-2')
+            .space-y-5(class='lg:col-span-2')
+                article.profile-hero-panel.relative.isolate.overflow-hidden.bg-neutral-950.p-6.text-white(
+                    class='rounded-[1.75rem] sm:p-8'
+                )
+                    .pointer-events-none.absolute.-right-10.-top-16.-z-10.size-64.rounded-full(
+                        class='border-[35px] border-[#00D06C]/15'
+                    )
+                    .pointer-events-none.absolute.-right-3.-top-9.-z-10.size-48.rounded-full.border(
+                        class='border-[#00D06C]/40'
+                    )
+                    .flex.flex-col.gap-6(class='sm:flex-row sm:items-center')
+                        .relative.grid.size-24.shrink-0.place-items-center.overflow-hidden.rounded-full.border.text-black(
+                            class='border-white/20 bg-[#00D06C]'
+                        )
+                            if user.profileImage
+                                img.absolute.inset-0.h-full.w-full.rounded-full.object-cover(
+                                    src=user.profileImage,
+                                    alt='Profile picture'
+                                )
+                            else
+                                span.font-mono.text-3xl.font-bold(class='tracking-[-0.1em]')= user.name.split(' ').map(part => part[0]).join('').toUpperCase()
+                        .min-w-0
+                            p.mb-2.font-mono(class='text-[9px] tracking-[0.24em] text-white/50') SCISS’ MEMBER
+                            h2.text-3xl.font-bold.leading-none.text-white(
+                                class='tracking-[-0.05em] sm:text-4xl'
+                            )= user.name
+                            //- Worked by Codex: remove the profile's saved-location display with address management.
+                        div(class='sm:ml-auto sm:self-start')
+                            span.inline-flex.items-center.gap-2.rounded-full.border.px-3.py-2.font-mono(
+                                class='border-white/15 text-[9px] tracking-[0.12em] text-white/70'
+                            )
+                                span.rounded-full(class='size-1.5 bg-[#00D06C]')
+                                | SCISS’ MEMBER
+                    .mt-8.grid.gap-4.border-t.pt-5(class='border-white/15 sm:grid-cols-2')
+                        div
+                            p.font-mono(class='text-[9px] tracking-[0.2em] text-white/45') EMAIL ADDRESS
+                            p.mt-2.break-all.text-sm.font-medium= user.email
+                            span.mt-2.inline-flex.items-center.font-mono(
+                                class='gap-1.5 text-[9px] tracking-[0.08em] text-[#00D06C]'
+                            )
+                                span.grid.size-3.place-items-center.rounded-full.text-black(
+                                    class='bg-[#00D06C] text-[8px]'
+                                ) ✓
+                                | VERIFIED
+                        div
+                            p.font-mono(class='text-[9px] tracking-[0.2em] text-white/45') PHONE NUMBER
+                            p.mt-2.text-sm.font-medium= user.phone
+                            span.mt-2.font-mono(class='text-[9px] tracking-[0.08em] text-white/45') AVAILABLE FOR APPOINTMENT UPDATES
 
-      a(href="/wallet", class="group flex min-h-full flex-col justify-between rounded-[1.75rem] border border-neutral-200 bg-neutral-950 p-6 text-white transition hover:border-[#00D06C] sm:p-8", aria-label="Open your wallet")
-        div
-          p(class="mb-2 font-mono text-[9px] tracking-[0.24em] text-white/45") MEMBER SPACE / WALLET
-          h2(class="text-2xl font-bold tracking-[-0.04em]") Your wallet
-          p(class="mt-3 text-sm leading-relaxed text-white/65") View your available balance and wallet activity.
-        span(class="mt-8 flex items-center justify-between border-t border-white/15 pt-4 font-mono text-[9px] font-bold tracking-[0.12em] text-[#00D06C]")
-          | OPEN WALLET
-          span(class="text-base transition-transform group-hover:translate-x-1", aria-hidden="true") →
+        .mt-5.grid.gap-5(class='sm:grid-cols-2')
+            section.relative.overflow-hidden.border.border-neutral-200.p-6(
+                class='rounded-[1.75rem] sm:p-8',
+                aria-labelledby='referral-heading'
+            )
+                a.absolute.inset-0.z-0(
+                    href='/profile/referrals',
+                    aria-label='Open referral history',
+                    class='rounded-[1.75rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00D06C]'
+                )
+                .pointer-events-none.relative.z-10
+                    p.mb-2.font-mono.text-neutral-400(class='text-[9px] tracking-[0.24em]') SHARE YOUR REFERRAL CODE
+                    h2#referral-heading.text-2xl.font-bold(class='tracking-[-0.04em]') Refer a friend
+                    p.mt-3.text-sm.leading-relaxed.text-neutral-500 When a friend signs up with your code and completes their first booking, ₹50 is credited to your wallet.
+                    .mt-5.flex.items-center.justify-between.gap-3.rounded-xl.border.border-dashed.border-neutral-300.px-4.py-3
+                        span#referral-code.font-mono.text-xs.font-bold(class='tracking-[0.1em]')= user.referralCode
+                        button#copy-referral-code.pointer-events-auto.relative.z-20.font-mono.font-bold.text-neutral-500.transition(
+                            type='button',
+                            class='text-[9px] tracking-[0.1em] hover:text-[#00D06C]'
+                        ) COPY
+                    p#referral-copy-feedback.mt-3.hidden.text-xs.font-medium.text-green-700(
+                        role='status'
+                    ) Referral code copied.
+                    p.mt-4.font-mono.font-bold.text-neutral-500(class='text-[9px] tracking-[0.12em]') VIEW REFERRAL HISTORY →
 
-    section#profile-appointments(class="mt-5 rounded-[1.75rem] border border-neutral-200 p-6 sm:p-8", aria-labelledby="appointments-heading")
-      div(class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between")
-        div
-          p(class="mb-2 font-mono text-[9px] tracking-[0.24em] text-neutral-400") YOUR NEXT VISIT
-          h2#appointments-heading(class="text-2xl font-bold tracking-[-0.04em]") Upcoming appointments
-        a(href="/bookings/history", class="w-fit font-mono text-[9px] font-bold tracking-[0.12em] text-neutral-500 transition hover:text-[#00D06C]") VIEW BOOKING HISTORY →
+            a.group.flex.min-h-full.flex-col.justify-between.border.border-neutral-200.bg-neutral-950.p-6.text-white.transition(
+                href='/wallet',
+                class='rounded-[1.75rem] hover:border-[#00D06C] sm:p-8',
+                aria-label='Open your wallet'
+            )
+                div
+                    p.mb-2.font-mono(class='text-[9px] tracking-[0.24em] text-white/45') MEMBER SPACE / WALLET
+                    h2.text-2xl.font-bold(class='tracking-[-0.04em]') Your wallet
+                    p.mt-3.text-sm.leading-relaxed(class='text-white/65') View your available balance and wallet activity.
+                span.mt-8.flex.items-center.justify-between.border-t.pt-4.font-mono.font-bold(
+                    class='border-white/15 text-[9px] tracking-[0.12em] text-[#00D06C]'
+                )
+                    | OPEN WALLET
+                    span.text-base.transition-transform(
+                        class='group-hover:translate-x-1',
+                        aria-hidden='true'
+                    ) →
 
-      p#appointments-loading(class="text-sm text-neutral-500", role="status", aria-live="polite") Loading your appointments…
-      div#appointments-error(class="hidden rounded-xl border border-neutral-200 bg-red-50 p-5", role="alert")
-        p#appointments-error-message(class="text-sm text-red-700") We couldn’t load your appointments.
-        button#appointments-retry(type="button", class="mt-3 inline-flex h-9 items-center justify-center rounded-full border border-neutral-300 px-4 font-mono text-[9px] font-bold tracking-[0.12em] text-neutral-700 transition hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black") TRY AGAIN
-      div#appointments-list(class="hidden grid gap-3 sm:grid-cols-2")
-      article#appointments-empty(class="hidden flex-col gap-5 rounded-[1.5rem] border border-neutral-200 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6")
-        div(class="flex items-start gap-4")
-          span(class="grid size-12 shrink-0 place-items-center rounded-full bg-[#00D06C] text-xl text-black", aria-hidden="true") ✳
-          div
-            h3(class="text-xl font-bold tracking-[-0.04em]") No appointment booked yet
-            p(class="mt-2 text-sm text-neutral-500") Whenever you’re ready, choose a service and find a time that works.
-        a(href="/booking", class="inline-flex h-11 shrink-0 items-center justify-center rounded-full border border-neutral-300 px-5 font-mono text-[9px] font-bold tracking-[0.12em] transition hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black") BOOK AN APPOINTMENT →
+        section#profile-appointments.mt-5.border.border-neutral-200.p-6(
+            class='rounded-[1.75rem] sm:p-8',
+            aria-labelledby='appointments-heading'
+        )
+            .mb-5.flex.flex-col.gap-3(class='sm:flex-row sm:items-end sm:justify-between')
+                div
+                    p.mb-2.font-mono.text-neutral-400(class='text-[9px] tracking-[0.24em]') YOUR NEXT VISIT
+                    h2#appointments-heading.text-2xl.font-bold(class='tracking-[-0.04em]') Upcoming appointments
+                a.w-fit.font-mono.font-bold.text-neutral-500.transition(
+                    href='/bookings/history',
+                    class='text-[9px] tracking-[0.12em] hover:text-[#00D06C]'
+                ) VIEW BOOKING HISTORY →
 
-      dialog#cancel-booking-dialog(class="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-2xl border border-neutral-200 bg-white p-0 shadow-2xl backdrop:bg-black/60", aria-labelledby="cancel-booking-title", aria-describedby="cancel-booking-message")
-        div(class="p-6 sm:p-8")
-          p(class="mb-3 font-mono text-[9px] font-bold tracking-[0.2em] text-red-600") BOOKING CANCELLATION
-          h2#cancel-booking-title(class="text-2xl font-bold tracking-[-0.05em]") Cancel this booking?
-          p#cancel-booking-message(class="mt-3 text-sm leading-relaxed text-neutral-500") Are you sure you want to cancel this appointment?
-          p#cancel-booking-error(class="mt-4 hidden rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700", role="alert")
-          div(class="mt-7 flex flex-col-reverse justify-end gap-3 sm:flex-row")
-            button#keep-booking(type="button", class="h-11 rounded-full border border-neutral-300 px-5 font-mono text-[9px] font-bold tracking-[0.1em] transition hover:border-neutral-950") KEEP BOOKING
-            button#confirm-cancel-booking(type="button", class="h-11 rounded-full bg-red-600 px-5 font-mono text-[9px] font-bold tracking-[0.1em] text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50") CONFIRM CANCELLATION
+            p#appointments-loading.text-sm.text-neutral-500(role='status', aria-live='polite') Loading your appointments…
+            #appointments-error.hidden.rounded-xl.border.border-neutral-200.bg-red-50.p-5(
+                role='alert'
+            )
+                p#appointments-error-message.text-sm.text-red-700 We couldn’t load your appointments.
+                button#appointments-retry.mt-3.inline-flex.h-9.items-center.justify-center.rounded-full.border.border-neutral-300.px-4.font-mono.font-bold.text-neutral-700.transition(
+                    type='button',
+                    class='text-[9px] tracking-[0.12em] hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black'
+                ) TRY AGAIN
+            #appointments-list.hidden.grid.gap-3(class='sm:grid-cols-2')
+            article#appointments-empty.hidden.flex-col.gap-5.border.border-neutral-200.p-5(
+                class='rounded-[1.5rem] sm:flex-row sm:items-center sm:justify-between sm:p-6'
+            )
+                .flex.items-start.gap-4
+                    span.grid.size-12.shrink-0.place-items-center.rounded-full.text-xl.text-black(
+                        class='bg-[#00D06C]',
+                        aria-hidden='true'
+                    ) ✳
+                    div
+                        h3.text-xl.font-bold(class='tracking-[-0.04em]') No appointment booked yet
+                        p.mt-2.text-sm.text-neutral-500 Whenever you’re ready, choose a service and find a time that works.
+                a.inline-flex.h-11.shrink-0.items-center.justify-center.rounded-full.border.border-neutral-300.px-5.font-mono.font-bold.transition(
+                    href='/booking',
+                    class='text-[9px] tracking-[0.12em] hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black'
+                ) BOOK AN APPOINTMENT →
 
-    footer(class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-4 font-mono text-[9px] tracking-[0.12em] text-neutral-400")
-      span SCISS’ BARBER · KOZHIKODE
+            dialog#cancel-booking-dialog.m-auto.max-w-md.overflow-hidden.rounded-2xl.border.border-neutral-200.bg-white.p-0.shadow-2xl(
+                class='w-[calc(100%-2rem)] backdrop:bg-black/60',
+                aria-labelledby='cancel-booking-title',
+                aria-describedby='cancel-booking-message'
+            )
+                .p-6(class='sm:p-8')
+                    p.mb-3.font-mono.font-bold.text-red-600(class='text-[9px] tracking-[0.2em]') BOOKING CANCELLATION
+                    h2#cancel-booking-title.text-2xl.font-bold(class='tracking-[-0.05em]') Cancel this booking?
+                    p#cancel-booking-message.mt-3.text-sm.leading-relaxed.text-neutral-500 Are you sure you want to cancel this appointment?
+                    p#cancel-booking-error.mt-4.hidden.rounded-lg.border.border-red-200.bg-red-50.p-3.text-xs.text-red-700(
+                        role='alert'
+                    )
+                    .mt-7.flex.flex-col-reverse.justify-end.gap-3(class='sm:flex-row')
+                        button#keep-booking.h-11.rounded-full.border.border-neutral-300.px-5.font-mono.font-bold.transition(
+                            type='button',
+                            class='text-[9px] tracking-[0.1em] hover:border-neutral-950'
+                        ) KEEP BOOKING
+                        button#confirm-cancel-booking.h-11.rounded-full.bg-red-600.px-5.font-mono.font-bold.text-white.transition(
+                            type='button',
+                            class='text-[9px] tracking-[0.1em] hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50'
+                        ) CONFIRM CANCELLATION
 
-  script.
-    const profileThemeToggle = document.getElementById('profile-theme-toggle');
-    const syncProfileTheme = () => {
-      const isDark = document.documentElement.classList.contains('theme-dark');
-      profileThemeToggle.setAttribute('aria-pressed', String(isDark));
-      profileThemeToggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
-    };
-    syncProfileTheme();
-    profileThemeToggle.addEventListener('click', () => {
-      const isDark = document.documentElement.classList.toggle('theme-dark');
-      try { localStorage.setItem('sciss-theme', isDark ? 'dark' : 'light'); } catch (error) {}
-      syncProfileTheme();
-    });
+        footer.mt-8.flex.flex-wrap.items-center.justify-between.gap-3.border-t.border-neutral-200.pt-4.font-mono.text-neutral-400(
+            class='text-[9px] tracking-[0.12em]'
+        )
+            span SCISS’ BARBER · KOZHIKODE
 
-    document.getElementById('copy-referral-code')?.addEventListener('click', async () => {
-      const code = document.getElementById('referral-code')?.textContent.trim();
-      const feedback = document.getElementById('referral-copy-feedback');
-      if (!code || !feedback) return;
-      try {
-        await navigator.clipboard.writeText(code);
-        feedback.textContent = 'Referral code copied.';
-      } catch (error) {
-        feedback.textContent = `Your referral code: ${code}`;
-      }
-      feedback.classList.remove('hidden');
-    });
-
-    const appointmentsLoading = document.getElementById('appointments-loading');
-    const appointmentsError = document.getElementById('appointments-error');
-    const appointmentsErrorMessage = document.getElementById('appointments-error-message');
-    const appointmentsList = document.getElementById('appointments-list');
-    const appointmentsEmpty = document.getElementById('appointments-empty');
-    const appointmentsRetry = document.getElementById('appointments-retry');
-    const cancelBookingDialog = document.getElementById('cancel-booking-dialog');
-    const cancelBookingMessage = document.getElementById('cancel-booking-message');
-    const cancelBookingError = document.getElementById('cancel-booking-error');
-    const keepBookingButton = document.getElementById('keep-booking');
-    const confirmCancelBookingButton = document.getElementById('confirm-cancel-booking');
-    let bookingToCancel = null;
-    let cancelButtonInProgress = null;
-
-    const formatAppointmentDate = (value) => {
-      if (!value) return 'Date unavailable';
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return 'Date unavailable';
-      return date.toLocaleDateString('en-IN', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'Asia/Kolkata'
-      });
-    };
-
-    const formatAppointmentTime = (value) => {
-      if (!value) return 'Time unavailable';
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return 'Time unavailable';
-      return date.toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-        timeZone: 'Asia/Kolkata'
-      });
-    };
-
-    const setAppointmentsState = (state) => {
-      appointmentsLoading.classList.toggle('hidden', state !== 'loading');
-      appointmentsError.classList.toggle('hidden', state !== 'error');
-      appointmentsList.classList.toggle('hidden', state !== 'list');
-      appointmentsEmpty.classList.toggle('hidden', state !== 'empty');
-      appointmentsEmpty.classList.toggle('flex', state === 'empty');
-    };
-
-    const createAppointmentCard = (booking) => {
-      const card = document.createElement('article');
-      card.className = 'min-w-0 rounded-2xl border border-neutral-200 p-5 sm:p-6';
-
-      const header = document.createElement('div');
-      header.className = 'flex flex-wrap items-start justify-between gap-3';
-
-      const service = document.createElement('h3');
-      service.className = 'min-w-0 break-words text-xl font-bold tracking-[-0.04em]';
-      const serviceName = booking.serviceIds?.length
-        ? booking.serviceIds.map((service) => service?.name).filter(Boolean).join(', ')
-        : booking.serviceId?.name;
-      service.textContent = serviceName || 'Service unavailable';
-
-      const status = document.createElement('span');
-      status.className = 'shrink-0 rounded-full px-3 py-1.5 font-mono text-[9px] font-bold tracking-[0.1em]';
-      const statusKey = String(booking.status || '').toUpperCase() === 'FAILED'
-        || (String(booking.status || '').toUpperCase() === 'PENDING'
-        && String(booking.payment?.status || '').toUpperCase() === 'FAILED')
-        ? 'PAYMENT FAILED'
-        : String(booking.status || '').toUpperCase();
-      status.textContent = statusKey || 'STATUS UNAVAILABLE';
-      const statusColors = {
-        PENDING: { backgroundColor: '#ffedd5', color: '#9a3412' },
-        FAILED: { backgroundColor: '#fee2e2', color: '#b91c1c' },
-        'PAYMENT FAILED': { backgroundColor: '#fee2e2', color: '#b91c1c' },
-        CONFIRMED: { backgroundColor: '#dcfce7', color: '#166534' },
-        ACCEPTED: { backgroundColor: '#dcfce7', color: '#166534' },
-        COMPLETED: { backgroundColor: '#dcfce7', color: '#166534' },
-        CANCELLED: { backgroundColor: '#fee2e2', color: '#b91c1c' },
-        DECLINED: { backgroundColor: '#fee2e2', color: '#b91c1c' }
-      };
-      Object.assign(status.style, statusColors[statusKey] || { backgroundColor: '#f5f5f5', color: '#404040' });
-      header.append(service, status);
-
-      const details = document.createElement('div');
-      details.className = 'mt-4 grid min-w-0 gap-3 sm:grid-cols-2';
-
-      const addDetail = (label, value) => {
-        const item = document.createElement('div');
-        item.className = 'min-w-0';
-        const title = document.createElement('p');
-        title.className = 'font-mono text-[9px] tracking-[0.18em] text-neutral-400';
-        title.textContent = label;
-        const text = document.createElement('p');
-        text.className = 'mt-1 break-words text-sm font-medium';
-        text.textContent = value;
-        item.append(title, text);
-        details.appendChild(item);
-      };
-
-      addDetail('DATE', formatAppointmentDate(booking.appointmentDate || booking.appointmentStart));
-      addDetail('TIME', `${formatAppointmentTime(booking.appointmentStart)} — ${formatAppointmentTime(booking.appointmentEnd)}`);
-      addDetail('BARBER', booking.barberId?.name || 'To be confirmed');
-
-      const actions = document.createElement('div');
-      actions.className = 'mt-5 flex flex-wrap gap-2';
-
-      const link = document.createElement('a');
-      link.className = 'inline-flex h-10 items-center rounded-full border border-neutral-300 px-4 py-2 font-mono text-[9px] font-bold tracking-[0.12em] transition hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black';
-      link.href = `/bookings/${encodeURIComponent(booking._id)}`;
-      link.textContent = 'VIEW DETAILS →';
-      actions.appendChild(link);
-
-      const appointmentStart = new Date(booking?.appointmentStart).getTime();
-      const bookingIsCancellable = !['COMPLETED', 'CANCELLED', 'DECLINED'].includes(statusKey);
-      if (bookingIsCancellable) {
-        const canCancel = Number.isFinite(appointmentStart)
-          && appointmentStart - Date.now() > 3 * 60 * 60 * 1000;
-        const cancelButton = document.createElement('button');
-        cancelButton.type = 'button';
-        cancelButton.className = canCancel
-          ? 'inline-flex h-10 items-center rounded-full bg-red-600 px-4 py-2 font-mono text-[9px] font-bold tracking-[0.12em] text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50'
-          : 'inline-flex h-10 cursor-not-allowed items-center rounded-full bg-neutral-200 px-4 py-2 font-mono text-[9px] font-bold tracking-[0.12em] text-neutral-500';
-        cancelButton.textContent = 'CANCEL BOOKING';
-        cancelButton.disabled = !canCancel;
-        if (!canCancel) {
-          cancelButton.title = 'Cancellation is available until 3 hours before the appointment.';
-          cancelButton.setAttribute('aria-label', 'Cancel booking unavailable within 3 hours of the appointment');
-        }
-
-        cancelButton.addEventListener('click', () => {
-          if (cancelButton.disabled || cancelBookingDialog.open) return;
-          bookingToCancel = booking;
-          cancelButtonInProgress = cancelButton;
-          cancelBookingError.classList.add('hidden');
-          cancelBookingError.textContent = '';
-          cancelBookingMessage.textContent = `Cancel ${serviceName || 'this service'} on ${formatAppointmentDate(booking.appointmentStart)} at ${formatAppointmentTime(booking.appointmentStart)}? This action can’t be undone.`;
-          cancelBookingDialog.showModal();
+    script.
+        const profileThemeToggle = document.getElementById('profile-theme-toggle');
+        const syncProfileTheme = () => {
+            const isDark = document.documentElement.classList.contains('theme-dark');
+            profileThemeToggle.setAttribute('aria-pressed', String(isDark));
+            profileThemeToggle.setAttribute(
+                'aria-label',
+                isDark ? 'Switch to light mode' : 'Switch to dark mode',
+            );
+        };
+        syncProfileTheme();
+        profileThemeToggle.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('theme-dark');
+            try {
+                localStorage.setItem('sciss-theme', isDark ? 'dark' : 'light');
+            } catch (error) {}
+            syncProfileTheme();
         });
 
-        actions.appendChild(cancelButton);
-      }
-
-      card.append(header, details, actions);
-      return card;
-    };
-
-    const loadAppointments = async () => {
-      setAppointmentsState('loading');
-      appointmentsErrorMessage.textContent = 'We couldn’t load your appointments.';
-      appointmentsList.replaceChildren();
-
-      try {
-        const response = await fetch('/api/bookings/my-bookings', {
-          credentials: 'same-origin',
-          headers: { Accept: 'application/json' }
+        document.getElementById('copy-referral-code')?.addEventListener('click', async () => {
+            const code = document.getElementById('referral-code')?.textContent.trim();
+            const feedback = document.getElementById('referral-copy-feedback');
+            if (!code || !feedback) return;
+            try {
+                await navigator.clipboard.writeText(code);
+                feedback.textContent = 'Referral code copied.';
+            } catch (error) {
+                feedback.textContent = `Your referral code: ${code}`;
+            }
+            feedback.classList.remove('hidden');
         });
-        const result = await response.json();
-        if (!response.ok || result?.success !== true || !Array.isArray(result.bookings)) {
-          throw new Error(result?.message || 'We couldn’t load your appointments. Please try again.');
-        }
 
-        const now = Date.now();
-        const upcomingBookings = result.bookings
-          .filter((booking) => {
-            const start = new Date(booking?.appointmentStart).getTime();
-            const status = String(booking?.status || '').toUpperCase();
-            return booking?._id && Number.isFinite(start) && start >= now && !['CANCELLED', 'COMPLETED', 'DECLINED'].includes(status);
-          })
-          .sort((a, b) => new Date(a.appointmentStart).getTime() - new Date(b.appointmentStart).getTime());
+        const appointmentsLoading = document.getElementById('appointments-loading');
+        const appointmentsError = document.getElementById('appointments-error');
+        const appointmentsErrorMessage = document.getElementById('appointments-error-message');
+        const appointmentsList = document.getElementById('appointments-list');
+        const appointmentsEmpty = document.getElementById('appointments-empty');
+        const appointmentsRetry = document.getElementById('appointments-retry');
+        const cancelBookingDialog = document.getElementById('cancel-booking-dialog');
+        const cancelBookingMessage = document.getElementById('cancel-booking-message');
+        const cancelBookingError = document.getElementById('cancel-booking-error');
+        const keepBookingButton = document.getElementById('keep-booking');
+        const confirmCancelBookingButton = document.getElementById('confirm-cancel-booking');
+        let bookingToCancel = null;
+        let cancelButtonInProgress = null;
 
-        if (upcomingBookings.length === 0) {
-          setAppointmentsState('empty');
-          return;
-        }
+        const formatAppointmentDate = (value) => {
+            if (!value) return 'Date unavailable';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return 'Date unavailable';
+            return date.toLocaleDateString('en-IN', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'Asia/Kolkata',
+            });
+        };
 
-        upcomingBookings.forEach((booking) => appointmentsList.appendChild(createAppointmentCard(booking)));
-        setAppointmentsState('list');
-      } catch (error) {
-        appointmentsErrorMessage.textContent = error.message || 'We couldn’t load your appointments. Please try again.';
-        setAppointmentsState('error');
-      }
-    };
+        const formatAppointmentTime = (value) => {
+            if (!value) return 'Time unavailable';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return 'Time unavailable';
+            return date.toLocaleTimeString('en-IN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true,
+                timeZone: 'Asia/Kolkata',
+            });
+        };
 
-    appointmentsRetry.addEventListener('click', loadAppointments);
-    loadAppointments();
+        const setAppointmentsState = (state) => {
+            appointmentsLoading.classList.toggle('hidden', state !== 'loading');
+            appointmentsError.classList.toggle('hidden', state !== 'error');
+            appointmentsList.classList.toggle('hidden', state !== 'list');
+            appointmentsEmpty.classList.toggle('hidden', state !== 'empty');
+            appointmentsEmpty.classList.toggle('flex', state === 'empty');
+        };
 
-    keepBookingButton.addEventListener('click', () => cancelBookingDialog.close());
-    cancelBookingDialog.addEventListener('click', (event) => {
-      if (event.target === cancelBookingDialog) cancelBookingDialog.close();
-    });
-    cancelBookingDialog.addEventListener('close', () => {
-      bookingToCancel = null;
-      cancelButtonInProgress = null;
-    });
-    confirmCancelBookingButton.addEventListener('click', async () => {
-      if (!bookingToCancel || confirmCancelBookingButton.disabled) return;
+        const createAppointmentCard = (booking) => {
+            const card = document.createElement('article');
+            card.className = 'min-w-0 rounded-2xl border border-neutral-200 p-5 sm:p-6';
 
-      confirmCancelBookingButton.disabled = true;
-      confirmCancelBookingButton.textContent = 'CANCELLING…';
-      if (cancelButtonInProgress) {
-        cancelButtonInProgress.disabled = true;
-        cancelButtonInProgress.textContent = 'CANCELLING…';
-      }
-      cancelBookingError.classList.add('hidden');
-      cancelBookingError.textContent = '';
+            const header = document.createElement('div');
+            header.className = 'flex flex-wrap items-start justify-between gap-3';
 
-      try {
-        const response = await fetch(`/api/bookings/${encodeURIComponent(bookingToCancel._id)}/cancel`, {
-          method: 'PATCH',
-          credentials: 'same-origin',
-          headers: { Accept: 'application/json' }
+            const service = document.createElement('h3');
+            service.className = 'min-w-0 break-words text-xl font-bold tracking-[-0.04em]';
+            const serviceName = booking.serviceIds?.length
+                ? booking.serviceIds
+                      .map((service) => service?.name)
+                      .filter(Boolean)
+                      .join(', ')
+                : booking.serviceId?.name;
+            service.textContent = serviceName || 'Service unavailable';
+
+            const status = document.createElement('span');
+            status.className =
+                'shrink-0 rounded-full px-3 py-1.5 font-mono text-[9px] font-bold tracking-[0.1em]';
+            const statusKey =
+                String(booking.status || '').toUpperCase() === 'FAILED' ||
+                (String(booking.status || '').toUpperCase() === 'PENDING' &&
+                    String(booking.payment?.status || '').toUpperCase() === 'FAILED')
+                    ? 'PAYMENT FAILED'
+                    : String(booking.status || '').toUpperCase();
+            status.textContent = statusKey || 'STATUS UNAVAILABLE';
+            const statusColors = {
+                PENDING: { backgroundColor: '#ffedd5', color: '#9a3412' },
+                FAILED: { backgroundColor: '#fee2e2', color: '#b91c1c' },
+                'PAYMENT FAILED': { backgroundColor: '#fee2e2', color: '#b91c1c' },
+                CONFIRMED: { backgroundColor: '#dcfce7', color: '#166534' },
+                ACCEPTED: { backgroundColor: '#dcfce7', color: '#166534' },
+                COMPLETED: { backgroundColor: '#dcfce7', color: '#166534' },
+                CANCELLED: { backgroundColor: '#fee2e2', color: '#b91c1c' },
+                DECLINED: { backgroundColor: '#fee2e2', color: '#b91c1c' },
+            };
+            Object.assign(
+                status.style,
+                statusColors[statusKey] || { backgroundColor: '#f5f5f5', color: '#404040' },
+            );
+            header.append(service, status);
+
+            const details = document.createElement('div');
+            details.className = 'mt-4 grid min-w-0 gap-3 sm:grid-cols-2';
+
+            const addDetail = (label, value) => {
+                const item = document.createElement('div');
+                item.className = 'min-w-0';
+                const title = document.createElement('p');
+                title.className = 'font-mono text-[9px] tracking-[0.18em] text-neutral-400';
+                title.textContent = label;
+                const text = document.createElement('p');
+                text.className = 'mt-1 break-words text-sm font-medium';
+                text.textContent = value;
+                item.append(title, text);
+                details.appendChild(item);
+            };
+
+            addDetail(
+                'DATE',
+                formatAppointmentDate(booking.appointmentDate || booking.appointmentStart),
+            );
+            addDetail(
+                'TIME',
+                `${formatAppointmentTime(booking.appointmentStart)} — ${formatAppointmentTime(booking.appointmentEnd)}`,
+            );
+            addDetail('BARBER', booking.barberId?.name || 'To be confirmed');
+
+            const actions = document.createElement('div');
+            actions.className = 'mt-5 flex flex-wrap gap-2';
+
+            const link = document.createElement('a');
+            link.className =
+                'inline-flex h-10 items-center rounded-full border border-neutral-300 px-4 py-2 font-mono text-[9px] font-bold tracking-[0.12em] transition hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black';
+            link.href = `/bookings/${encodeURIComponent(booking._id)}`;
+            link.textContent = 'VIEW DETAILS →';
+            actions.appendChild(link);
+
+            const appointmentStart = new Date(booking?.appointmentStart).getTime();
+            const bookingIsCancellable = !['COMPLETED', 'CANCELLED', 'DECLINED'].includes(
+                statusKey,
+            );
+            if (bookingIsCancellable) {
+                const canCancel =
+                    Number.isFinite(appointmentStart) &&
+                    appointmentStart - Date.now() > 3 * 60 * 60 * 1000;
+                const cancelButton = document.createElement('button');
+                cancelButton.type = 'button';
+                cancelButton.className = canCancel
+                    ? 'inline-flex h-10 items-center rounded-full bg-red-600 px-4 py-2 font-mono text-[9px] font-bold tracking-[0.12em] text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50'
+                    : 'inline-flex h-10 cursor-not-allowed items-center rounded-full bg-neutral-200 px-4 py-2 font-mono text-[9px] font-bold tracking-[0.12em] text-neutral-500';
+                cancelButton.textContent = 'CANCEL BOOKING';
+                cancelButton.disabled = !canCancel;
+                if (!canCancel) {
+                    cancelButton.title =
+                        'Cancellation is available until 3 hours before the appointment.';
+                    cancelButton.setAttribute(
+                        'aria-label',
+                        'Cancel booking unavailable within 3 hours of the appointment',
+                    );
+                }
+
+                cancelButton.addEventListener('click', () => {
+                    if (cancelButton.disabled || cancelBookingDialog.open) return;
+                    bookingToCancel = booking;
+                    cancelButtonInProgress = cancelButton;
+                    cancelBookingError.classList.add('hidden');
+                    cancelBookingError.textContent = '';
+                    cancelBookingMessage.textContent = `Cancel ${serviceName || 'this service'} on ${formatAppointmentDate(booking.appointmentStart)} at ${formatAppointmentTime(booking.appointmentStart)}? This action can’t be undone.`;
+                    cancelBookingDialog.showModal();
+                });
+
+                actions.appendChild(cancelButton);
+            }
+
+            card.append(header, details, actions);
+            return card;
+        };
+
+        const loadAppointments = async () => {
+            setAppointmentsState('loading');
+            appointmentsErrorMessage.textContent = 'We couldn’t load your appointments.';
+            appointmentsList.replaceChildren();
+
+            try {
+                const response = await fetch('/api/bookings/my-bookings', {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' },
+                });
+                const result = await response.json();
+                if (!response.ok || result?.success !== true || !Array.isArray(result.bookings)) {
+                    throw new Error(
+                        result?.message || 'We couldn’t load your appointments. Please try again.',
+                    );
+                }
+
+                const now = Date.now();
+                const upcomingBookings = result.bookings
+                    .filter((booking) => {
+                        const start = new Date(booking?.appointmentStart).getTime();
+                        const status = String(booking?.status || '').toUpperCase();
+                        return (
+                            booking?._id &&
+                            Number.isFinite(start) &&
+                            start >= now &&
+                            !['CANCELLED', 'COMPLETED', 'DECLINED'].includes(status)
+                        );
+                    })
+                    .sort(
+                        (a, b) =>
+                            new Date(a.appointmentStart).getTime() -
+                            new Date(b.appointmentStart).getTime(),
+                    );
+
+                if (upcomingBookings.length === 0) {
+                    setAppointmentsState('empty');
+                    return;
+                }
+
+                upcomingBookings.forEach((booking) =>
+                    appointmentsList.appendChild(createAppointmentCard(booking)),
+                );
+                setAppointmentsState('list');
+            } catch (error) {
+                appointmentsErrorMessage.textContent =
+                    error.message || 'We couldn’t load your appointments. Please try again.';
+                setAppointmentsState('error');
+            }
+        };
+
+        appointmentsRetry.addEventListener('click', loadAppointments);
+        loadAppointments();
+
+        keepBookingButton.addEventListener('click', () => cancelBookingDialog.close());
+        cancelBookingDialog.addEventListener('click', (event) => {
+            if (event.target === cancelBookingDialog) cancelBookingDialog.close();
         });
-        const result = await response.json();
-        if (!response.ok || result?.success !== true) {
-          throw new Error(result?.message || 'Could not cancel this booking. Please try again.');
-        }
-        cancelBookingDialog.close();
-        await loadAppointments();
-      } catch (error) {
-        cancelBookingError.textContent = error.message || 'Could not cancel this booking. Please try again.';
-        cancelBookingError.classList.remove('hidden');
-        if (cancelButtonInProgress) {
-          cancelButtonInProgress.disabled = false;
-          cancelButtonInProgress.textContent = 'CANCEL BOOKING';
-        }
-      } finally {
-        confirmCancelBookingButton.disabled = false;
-        confirmCancelBookingButton.textContent = 'CONFIRM CANCELLATION';
-      }
-    });
+        cancelBookingDialog.addEventListener('close', () => {
+            bookingToCancel = null;
+            cancelButtonInProgress = null;
+        });
+        confirmCancelBookingButton.addEventListener('click', async () => {
+            if (!bookingToCancel || confirmCancelBookingButton.disabled) return;
 
+            confirmCancelBookingButton.disabled = true;
+            confirmCancelBookingButton.textContent = 'CANCELLING…';
+            if (cancelButtonInProgress) {
+                cancelButtonInProgress.disabled = true;
+                cancelButtonInProgress.textContent = 'CANCELLING…';
+            }
+            cancelBookingError.classList.add('hidden');
+            cancelBookingError.textContent = '';
 
-    window.addEventListener('pageshow', function (event) {
-      if (event.persisted) {
-        window.location.reload();
-      }
-    });
+            try {
+                const response = await fetch(
+                    `/api/bookings/${encodeURIComponent(bookingToCancel._id)}/cancel`,
+                    {
+                        method: 'PATCH',
+                        credentials: 'same-origin',
+                        headers: { Accept: 'application/json' },
+                    },
+                );
+                const result = await response.json();
+                if (!response.ok || result?.success !== true) {
+                    throw new Error(
+                        result?.message || 'Could not cancel this booking. Please try again.',
+                    );
+                }
+                cancelBookingDialog.close();
+                await loadAppointments();
+            } catch (error) {
+                cancelBookingError.textContent =
+                    error.message || 'Could not cancel this booking. Please try again.';
+                cancelBookingError.classList.remove('hidden');
+                if (cancelButtonInProgress) {
+                    cancelButtonInProgress.disabled = false;
+                    cancelButtonInProgress.textContent = 'CANCEL BOOKING';
+                }
+            } finally {
+                confirmCancelBookingButton.disabled = false;
+                confirmCancelBookingButton.textContent = 'CONFIRM CANCELLATION';
+            }
+        });
+
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });

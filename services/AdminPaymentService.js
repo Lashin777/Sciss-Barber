@@ -25,7 +25,7 @@ const parseIndiaDate = (value, fieldName) => {
 
     return {
         value,
-        start: new Date(Date.UTC(year, month - 1, day) - INDIA_OFFSET_MS)
+        start: new Date(Date.UTC(year, month - 1, day) - INDIA_OFFSET_MS),
     };
 };
 
@@ -45,8 +45,8 @@ const getPaymentDateFilter = (from, to) => {
         range: {
             from: fromDate?.value || null,
             to: toDate?.value || null,
-            timezone: 'Asia/Kolkata'
-        }
+            timezone: 'Asia/Kolkata',
+        },
     };
 };
 
@@ -59,7 +59,7 @@ const getAdminPaymentsService = async ({
     limit = 10,
     search = '',
     method = '',
-    status = ''
+    status = '',
 } = {}) => {
     const { filter: dateFilter, range } = getPaymentDateFilter(from, to);
     const currentPage = Number(page);
@@ -90,15 +90,23 @@ const getAdminPaymentsService = async ({
                             _id: null,
                             totalPayments: { $sum: 1 },
                             totalAmount: { $sum: '$amount' },
-                            successfulPayments: { $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, 1, 0] } },
-                            pendingPayments: { $sum: { $cond: [{ $eq: ['$status', 'PENDING'] }, 1, 0] } },
-                            failedPayments: { $sum: { $cond: [{ $eq: ['$status', 'FAILED'] }, 1, 0] } },
-                            creatingPayments: { $sum: { $cond: [{ $eq: ['$status', 'CREATING'] }, 1, 0] } },
+                            successfulPayments: {
+                                $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, 1, 0] },
+                            },
+                            pendingPayments: {
+                                $sum: { $cond: [{ $eq: ['$status', 'PENDING'] }, 1, 0] },
+                            },
+                            failedPayments: {
+                                $sum: { $cond: [{ $eq: ['$status', 'FAILED'] }, 1, 0] },
+                            },
+                            creatingPayments: {
+                                $sum: { $cond: [{ $eq: ['$status', 'CREATING'] }, 1, 0] },
+                            },
                             successfulAmount: {
-                                $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, '$amount', 0] }
-                            }
-                        }
-                    }
+                                $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, '$amount', 0] },
+                            },
+                        },
+                    },
                 ],
                 methods: [
                     {
@@ -106,15 +114,17 @@ const getAdminPaymentsService = async ({
                             _id: '$method',
                             payments: { $sum: 1 },
                             amount: { $sum: '$amount' },
-                            successfulPayments: { $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, 1, 0] } },
+                            successfulPayments: {
+                                $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, 1, 0] },
+                            },
                             successfulAmount: {
-                                $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, '$amount', 0] }
-                            }
-                        }
-                    }
-                ]
-            }
-        }
+                                $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, '$amount', 0] },
+                            },
+                        },
+                    },
+                ],
+            },
+        },
     ]);
 
     const totals = summaryResult?.totals?.[0] || {
@@ -124,14 +134,19 @@ const getAdminPaymentsService = async ({
         pendingPayments: 0,
         failedPayments: 0,
         creatingPayments: 0,
-        successfulAmount: 0
+        successfulAmount: 0,
     };
-    const methodTotals = Object.fromEntries((summaryResult?.methods || []).map((item) => [item._id, {
-        payments: item.payments,
-        amount: item.amount,
-        successfulPayments: item.successfulPayments,
-        successfulAmount: item.successfulAmount
-    }]));
+    const methodTotals = Object.fromEntries(
+        (summaryResult?.methods || []).map((item) => [
+            item._id,
+            {
+                payments: item.payments,
+                amount: item.amount,
+                successfulPayments: item.successfulPayments,
+                successfulAmount: item.successfulAmount,
+            },
+        ])
+    );
 
     const recordMatch = { ...dateFilter };
     if (method) recordMatch.method = method;
@@ -145,8 +160,8 @@ const getAdminPaymentsService = async ({
                 from: Booking.collection.name,
                 localField: 'bookingId',
                 foreignField: '_id',
-                as: 'booking'
-            }
+                as: 'booking',
+            },
         },
         { $unwind: { path: '$booking', preserveNullAndEmptyArrays: true } },
         {
@@ -154,8 +169,8 @@ const getAdminPaymentsService = async ({
                 from: User.collection.name,
                 localField: 'userId',
                 foreignField: '_id',
-                as: 'customer'
-            }
+                as: 'customer',
+            },
         },
         { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
         {
@@ -164,33 +179,37 @@ const getAdminPaymentsService = async ({
                     $cond: [
                         { $gt: [{ $size: { $ifNull: ['$booking.serviceIds', []] } }, 0] },
                         '$booking.serviceIds',
-                        ['$booking.serviceId']
-                    ]
+                        ['$booking.serviceId'],
+                    ],
                 },
                 _paymentIdText: { $toString: '$_id' },
-                _bookingIdText: { $toString: '$booking._id' }
-            }
+                _bookingIdText: { $toString: '$booking._id' },
+            },
         },
         {
             $lookup: {
                 from: Service.collection.name,
                 localField: '_bookingServiceIds',
                 foreignField: '_id',
-                as: 'bookingServices'
-            }
+                as: 'bookingServices',
+            },
         },
-        ...(escapedSearch ? [{
-            $match: {
-                $or: [
-                    { _paymentIdText: { $regex: escapedSearch, $options: 'i' } },
-                    { _bookingIdText: { $regex: escapedSearch, $options: 'i' } },
-                    { 'booking.bookingToken': { $regex: escapedSearch, $options: 'i' } },
-                    { 'customer.name': { $regex: escapedSearch, $options: 'i' } },
-                    { 'customer.email': { $regex: escapedSearch, $options: 'i' } },
-                    { 'customer.phone': { $regex: escapedSearch, $options: 'i' } }
-                ]
-            }
-        }] : []),
+        ...(escapedSearch
+            ? [
+                  {
+                      $match: {
+                          $or: [
+                              { _paymentIdText: { $regex: escapedSearch, $options: 'i' } },
+                              { _bookingIdText: { $regex: escapedSearch, $options: 'i' } },
+                              { 'booking.bookingToken': { $regex: escapedSearch, $options: 'i' } },
+                              { 'customer.name': { $regex: escapedSearch, $options: 'i' } },
+                              { 'customer.email': { $regex: escapedSearch, $options: 'i' } },
+                              { 'customer.phone': { $regex: escapedSearch, $options: 'i' } },
+                          ],
+                      },
+                  },
+              ]
+            : []),
         {
             $facet: {
                 records: [
@@ -208,7 +227,7 @@ const getAdminPaymentsService = async ({
                             customer: {
                                 name: '$customer.name',
                                 email: '$customer.email',
-                                phone: '$customer.phone'
+                                phone: '$customer.phone',
                             },
                             booking: {
                                 id: '$booking._id',
@@ -223,16 +242,16 @@ const getAdminPaymentsService = async ({
                                     $map: {
                                         input: '$bookingServices',
                                         as: 'service',
-                                        in: '$$service.name'
-                                    }
-                                }
-                            }
-                        }
-                    }
+                                        in: '$$service.name',
+                                    },
+                                },
+                            },
+                        },
+                    },
                 ],
-                metadata: [{ $count: 'total' }]
-            }
-        }
+                metadata: [{ $count: 'total' }],
+            },
+        },
     ];
 
     const [recordsResult] = await Payment.aggregate(recordsPipeline);
@@ -246,17 +265,27 @@ const getAdminPaymentsService = async ({
             totalAmount: Number(totals.totalAmount || 0),
             successfulAmount: Number(totals.successfulAmount || 0),
             methods: {
-                RAZORPAY: methodTotals.RAZORPAY || { payments: 0, amount: 0, successfulPayments: 0, successfulAmount: 0 },
-                WALLET: methodTotals.WALLET || { payments: 0, amount: 0, successfulPayments: 0, successfulAmount: 0 }
-            }
+                RAZORPAY: methodTotals.RAZORPAY || {
+                    payments: 0,
+                    amount: 0,
+                    successfulPayments: 0,
+                    successfulAmount: 0,
+                },
+                WALLET: methodTotals.WALLET || {
+                    payments: 0,
+                    amount: 0,
+                    successfulPayments: 0,
+                    successfulAmount: 0,
+                },
+            },
         },
         payments,
         pagination: {
             page: currentPage,
             limit: pageSize,
             total,
-            totalPages: Math.ceil(total / pageSize)
-        }
+            totalPages: Math.ceil(total / pageSize),
+        },
     };
 };
 

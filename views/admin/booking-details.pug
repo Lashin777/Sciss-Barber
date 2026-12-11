@@ -1,253 +1,385 @@
 extends ../layouts/minimal.pug
 
 block content
-  -
-    const displayValue = value => value === undefined || value === null || value === '' ? 'Not available' : value;
-    const formatDate = value => {
-      if (!value) return 'Not available';
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return 'Not available';
-      return date.toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'Asia/Kolkata'
-      });
-    };
-    const formatTime = value => {
-      if (!value) return 'Not available';
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return 'Not available';
-      return date.toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-        timeZone: 'Asia/Kolkata'
-      });
-    };
-    const formatDateTime = value => {
-      if (!value) return 'Not available';
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return 'Not available';
-      return date.toLocaleString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-        timeZone: 'Asia/Kolkata'
-      });
-    };
-    const formatAmount = value => {
-      if (value === undefined || value === null || value === '') return 'Not available';
-      const amount = Number(value);
-      if (!Number.isFinite(amount)) return 'Not available';
-      return new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        maximumFractionDigits: 2
-      }).format(amount);
-    };
-    const bookingStatus = typeof booking?.status === 'string' ? booking.status.toUpperCase() : '';
-    const bookingStatusStyles = {
-      PENDING: 'bg-orange-50 text-orange-800',
-      CONFIRMED: 'bg-green-50 text-green-800',
-      ACCEPTED: 'bg-green-50 text-green-800',
-      COMPLETED: 'bg-neutral-100 text-neutral-700',
-      CANCELLED: 'bg-red-50 text-red-700',
-      DECLINED: 'bg-red-50 text-red-700'
-    };
-    const bookingStatusClass = bookingStatusStyles[bookingStatus] || 'bg-neutral-100 text-neutral-600';
-    const payment = booking?.payment || null;
-    const paymentStatus = typeof payment?.status === 'string' ? payment.status.toUpperCase() : '';
-    const paymentStatusStyles = {
-      PENDING: 'bg-orange-50 text-orange-800',
-      SUCCESS: 'bg-green-50 text-green-800',
-      FAILED: 'bg-red-50 text-red-700'
-    };
-    const paymentStatusClass = paymentStatusStyles[paymentStatus] || 'bg-neutral-100 text-neutral-600';
-    const appointmentDate = booking?.appointmentDate || booking?.appointmentStart;
-    // Worked by Codex: display all services for new multi-service bookings and the legacy service for older bookings.
-    const bookingServices = Array.isArray(booking?.serviceSnapshots) && booking.serviceSnapshots.length
-      ? booking.serviceSnapshots
-      : Array.isArray(booking?.serviceIds) && booking.serviceIds.length
-      ? booking.serviceIds
-      : booking?.serviceId ? [booking.serviceId] : [];
+    -
+        const displayValue = value => value === undefined || value === null || value === '' ? 'Not available' : value;
+        const formatDate = value => {
+          if (!value) return 'Not available';
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) return 'Not available';
+          return date.toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'Asia/Kolkata'
+          });
+        };
+        const formatTime = value => {
+          if (!value) return 'Not available';
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) return 'Not available';
+          return date.toLocaleTimeString('en-IN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+            timeZone: 'Asia/Kolkata'
+          });
+        };
+        const formatDateTime = value => {
+          if (!value) return 'Not available';
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) return 'Not available';
+          return date.toLocaleString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+            timeZone: 'Asia/Kolkata'
+          });
+        };
+        const formatAmount = value => {
+          if (value === undefined || value === null || value === '') return 'Not available';
+          const amount = Number(value);
+          if (!Number.isFinite(amount)) return 'Not available';
+          return new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            maximumFractionDigits: 2
+          }).format(amount);
+        };
+        const bookingStatus = typeof booking?.status === 'string' ? booking.status.toUpperCase() : '';
+        const bookingStatusStyles = {
+          PENDING: 'bg-orange-50 text-orange-800',
+          CONFIRMED: 'bg-green-50 text-green-800',
+          ACCEPTED: 'bg-green-50 text-green-800',
+          COMPLETED: 'bg-neutral-100 text-neutral-700',
+          CANCELLED: 'bg-red-50 text-red-700',
+          DECLINED: 'bg-red-50 text-red-700'
+        };
+        const bookingStatusClass = bookingStatusStyles[bookingStatus] || 'bg-neutral-100 text-neutral-600';
+        const payment = booking?.payment || null;
+        const paymentStatus = typeof payment?.status === 'string' ? payment.status.toUpperCase() : '';
+        const paymentStatusStyles = {
+          PENDING: 'bg-orange-50 text-orange-800',
+          SUCCESS: 'bg-green-50 text-green-800',
+          FAILED: 'bg-red-50 text-red-700'
+        };
+        const paymentStatusClass = paymentStatusStyles[paymentStatus] || 'bg-neutral-100 text-neutral-600';
+        const appointmentDate = booking?.appointmentDate || booking?.appointmentStart;
+        // Worked by Codex: display all services for new multi-service bookings and the legacy service for older bookings.
+        const bookingServices = Array.isArray(booking?.serviceSnapshots) && booking.serviceSnapshots.length
+          ? booking.serviceSnapshots
+          : Array.isArray(booking?.serviceIds) && booking.serviceIds.length
+          ? booking.serviceIds
+          : booking?.serviceId ? [booking.serviceId] : [];
 
-  section(class="mx-auto flex w-full max-w-7xl flex-1 flex-col py-8 sm:py-12")
-    nav(class="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4", aria-label="Admin navigation")
-      a(href="/admin/booking", class="flex items-center gap-3 font-mono text-sm font-bold tracking-[0.12em] transition hover:text-[#00D06C]")
-        span(class="grid size-9 place-items-center rounded-full bg-[#00D06C] text-base text-black", aria-hidden="true") S
-        | SCISS’ ADMIN
-      div(class="flex flex-wrap items-center gap-3 sm:gap-6")
-        a(href="/admin/booking", aria-current="page", class="rounded-full bg-neutral-950 px-4 py-2.5 font-mono text-[10px] font-bold tracking-[0.1em] text-white transition hover:bg-[#00D06C] hover:text-black") ← BACK TO BOOKINGS
-        a(href="/", class="font-mono text-[10px] font-bold tracking-[0.1em] text-neutral-500 transition hover:text-[#00D06C]") VIEW SITE
-        form(action="/api/admin/logout", method="POST")
-          button(type="submit", class="font-mono text-[10px] font-bold tracking-[0.1em] text-neutral-500 transition hover:text-red-600") LOG OUT
+    section.mx-auto.flex.w-full.max-w-7xl.flex-1.flex-col.py-8(class='sm:py-12')
+        nav.mb-8.flex.flex-wrap.items-center.justify-between.gap-4.border-b.border-neutral-200.pb-4(
+            aria-label='Admin navigation'
+        )
+            a.flex.items-center.gap-3.font-mono.text-sm.font-bold.transition(
+                href='/admin/booking',
+                class='tracking-[0.12em] hover:text-[#00D06C]'
+            )
+                span.grid.size-9.place-items-center.rounded-full.text-base.text-black(
+                    class='bg-[#00D06C]',
+                    aria-hidden='true'
+                ) S
+                | SCISS’ ADMIN
+            .flex.flex-wrap.items-center.gap-3(class='sm:gap-6')
+                a.rounded-full.bg-neutral-950.px-4.font-mono.font-bold.text-white.transition(
+                    href='/admin/booking',
+                    aria-current='page',
+                    class='py-2.5 text-[10px] tracking-[0.1em] hover:bg-[#00D06C] hover:text-black'
+                ) ← BACK TO BOOKINGS
+                a.font-mono.font-bold.text-neutral-500.transition(
+                    href='/',
+                    class='text-[10px] tracking-[0.1em] hover:text-[#00D06C]'
+                ) VIEW SITE
+                form(action='/api/admin/logout', method='POST')
+                    button.font-mono.font-bold.text-neutral-500.transition(
+                        type='submit',
+                        class='text-[10px] tracking-[0.1em] hover:text-red-600'
+                    ) LOG OUT
 
-    main(class="min-w-0 flex-1")
-      header(class="mb-8 border-b border-neutral-200 pb-6 sm:mb-10")
-        p(class="mb-3 font-mono text-[10px] tracking-[0.25em] text-neutral-400") ADMIN / BOOKINGS
-        h1(class="text-4xl font-bold leading-none tracking-[-0.06em] sm:text-6xl") BOOKING DETAILS
-        p(class="mt-4 max-w-2xl text-sm leading-relaxed text-neutral-500") Review the appointment, customer, service, and payment record.
+        main.min-w-0.flex-1
+            header.mb-8.border-b.border-neutral-200.pb-6(class='sm:mb-10')
+                p.mb-3.font-mono.text-neutral-400(class='text-[10px] tracking-[0.25em]') ADMIN / BOOKINGS
+                h1.text-4xl.font-bold.leading-none(class='tracking-[-0.06em] sm:text-6xl') BOOKING DETAILS
+                p.mt-4.max-w-2xl.text-sm.leading-relaxed.text-neutral-500 Review the appointment, customer, service, and payment record.
 
-      if booking
-        section(class="space-y-5", aria-label="Booking details")
-          p#admin-booking-feedback(class="hidden rounded-xl border px-4 py-3 text-sm", role="status", aria-live="polite")
-          if ['PENDING', 'CONFIRMED', 'ACCEPTED'].includes(bookingStatus)
-            article(class="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6", aria-labelledby="booking-actions-title")
-              h2#booking-actions-title(class="mb-4 text-lg font-bold tracking-tight") Manage appointment
-              div(class="flex flex-wrap gap-3")
-                button#toggle-reschedule(type="button", aria-expanded="false", class="h-11 rounded-full border border-neutral-300 px-5 font-mono text-[9px] font-bold tracking-[0.1em] text-neutral-800") RESCHEDULE
-                button#cancel-admin-booking(type="button", data-booking-id=booking._id, class="h-11 rounded-full border border-red-200 px-5 font-mono text-[9px] font-bold tracking-[0.1em] text-red-700 disabled:opacity-50") CANCEL BOOKING
-              form#admin-reschedule-form(class="mt-5 hidden gap-3 border-t border-neutral-100 pt-5 sm:grid-cols-[1fr_1fr_auto]")
-                div
-                  label(for="reschedule-date", class="mb-2 block font-mono text-[9px] font-bold tracking-[0.14em] text-neutral-500") NEW DATE
-                  input#reschedule-date(type="date", required, class="h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm")
-                div
-                  label(for="reschedule-time", class="mb-2 block font-mono text-[9px] font-bold tracking-[0.14em] text-neutral-500") NEW START TIME
-                  input#reschedule-time(type="time", required, class="h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm")
-                button#save-reschedule(type="submit", class="h-11 self-end rounded-full bg-neutral-950 px-5 font-mono text-[9px] font-bold tracking-[0.1em] text-white disabled:opacity-50") SAVE TIME
-          article(class="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8")
-            div(class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between")
-              div(class="min-w-0")
-                p(class="mb-2 font-mono text-[9px] font-bold tracking-[0.18em] text-neutral-400") BOOKING TOKEN
-                p(class="break-all font-mono text-xl font-bold tracking-[0.02em] sm:text-2xl")= displayValue(booking.bookingToken)
-              span(class=`w-fit rounded-full px-3 py-1.5 font-mono text-[9px] font-bold tracking-[0.1em] ${bookingStatusClass}`)= displayValue(bookingStatus || booking.status)
+            if booking
+                section.space-y-5(aria-label='Booking details')
+                    p#admin-booking-feedback.hidden.rounded-xl.border.px-4.py-3.text-sm(
+                        role='status',
+                        aria-live='polite'
+                    )
+                    if ['PENDING', 'CONFIRMED', 'ACCEPTED'].includes(bookingStatus)
+                        article.rounded-2xl.border.border-neutral-200.bg-white.p-5(
+                            class='sm:p-6',
+                            aria-labelledby='booking-actions-title'
+                        )
+                            h2#booking-actions-title.mb-4.text-lg.font-bold.tracking-tight Manage appointment
+                            .flex.flex-wrap.gap-3
+                                button#toggle-reschedule.h-11.rounded-full.border.border-neutral-300.px-5.font-mono.font-bold.text-neutral-800(
+                                    type='button',
+                                    aria-expanded='false',
+                                    class='text-[9px] tracking-[0.1em]'
+                                ) RESCHEDULE
+                                button#cancel-admin-booking.h-11.rounded-full.border.border-red-200.px-5.font-mono.font-bold.text-red-700(
+                                    type='button',
+                                    data-booking-id=booking._id,
+                                    class='text-[9px] tracking-[0.1em] disabled:opacity-50'
+                                ) CANCEL BOOKING
+                            form#admin-reschedule-form.mt-5.hidden.gap-3.border-t.border-neutral-100.pt-5(
+                                class='sm:grid-cols-[1fr_1fr_auto]'
+                            )
+                                div
+                                    label.mb-2.block.font-mono.font-bold.text-neutral-500(
+                                        for='reschedule-date',
+                                        class='text-[9px] tracking-[0.14em]'
+                                    ) NEW DATE
+                                    input#reschedule-date.h-11.w-full.rounded-lg.border.border-neutral-200.px-3.text-sm(
+                                        type='date',
+                                        required
+                                    )
+                                div
+                                    label.mb-2.block.font-mono.font-bold.text-neutral-500(
+                                        for='reschedule-time',
+                                        class='text-[9px] tracking-[0.14em]'
+                                    ) NEW START TIME
+                                    input#reschedule-time.h-11.w-full.rounded-lg.border.border-neutral-200.px-3.text-sm(
+                                        type='time',
+                                        required
+                                    )
+                                button#save-reschedule.h-11.self-end.rounded-full.bg-neutral-950.px-5.font-mono.font-bold.text-white(
+                                    type='submit',
+                                    class='text-[9px] tracking-[0.1em] disabled:opacity-50'
+                                ) SAVE TIME
+                    article.rounded-2xl.border.border-neutral-200.bg-white.p-6(class='sm:p-8')
+                        .flex.flex-col.gap-5(class='sm:flex-row sm:items-center sm:justify-between')
+                            .min-w-0
+                                p.mb-2.font-mono.font-bold.text-neutral-400(
+                                    class='text-[9px] tracking-[0.18em]'
+                                ) BOOKING TOKEN
+                                p.break-all.font-mono.text-xl.font-bold(
+                                    class='tracking-[0.02em] sm:text-2xl'
+                                )= displayValue(booking.bookingToken)
+                            span(
+                                class=`w-fit rounded-full px-3 py-1.5 font-mono text-[9px] font-bold tracking-[0.1em] ${bookingStatusClass}`
+                            )= displayValue(bookingStatus || booking.status)
 
-          div(class="grid gap-5 lg:grid-cols-2")
-            article(class="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8")
-              div(class="mb-6 border-b border-neutral-100 pb-4")
-                p(class="mb-2 font-mono text-[9px] tracking-[0.2em] text-neutral-400") APPOINTMENT
-                h2(class="text-xl font-bold tracking-tight") Booking overview
-              dl(class="grid gap-5 sm:grid-cols-2")
-                div(class="min-w-0")
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") DATE
-                  dd(class="text-sm text-neutral-700")= formatDate(appointmentDate)
-                div
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") CREATED
-                  dd(class="text-sm text-neutral-700")= formatDateTime(booking.createdAt)
-                div
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") START TIME
-                  dd(class="text-sm text-neutral-700")= formatTime(booking.appointmentStart)
-                div
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") END TIME
-                  dd(class="text-sm text-neutral-700")= formatTime(booking.appointmentEnd)
+                    .grid.gap-5(class='lg:grid-cols-2')
+                        article.rounded-2xl.border.border-neutral-200.bg-white.p-6(class='sm:p-8')
+                            .mb-6.border-b.border-neutral-100.pb-4
+                                p.mb-2.font-mono.text-neutral-400(class='text-[9px] tracking-[0.2em]') APPOINTMENT
+                                h2.text-xl.font-bold.tracking-tight Booking overview
+                            dl.grid.gap-5(class='sm:grid-cols-2')
+                                .min-w-0
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) DATE
+                                    dd.text-sm.text-neutral-700= formatDate(appointmentDate)
+                                div
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) CREATED
+                                    dd.text-sm.text-neutral-700= formatDateTime(booking.createdAt)
+                                div
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) START TIME
+                                    dd.text-sm.text-neutral-700= formatTime(booking.appointmentStart)
+                                div
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) END TIME
+                                    dd.text-sm.text-neutral-700= formatTime(booking.appointmentEnd)
 
-            article(class="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8")
-              div(class="mb-6 border-b border-neutral-100 pb-4")
-                p(class="mb-2 font-mono text-[9px] tracking-[0.2em] text-neutral-400") CUSTOMER
-                h2(class="text-xl font-bold tracking-tight") Customer information
-              dl(class="grid gap-5")
-                div(class="min-w-0")
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") NAME
-                  dd(class="break-words text-sm text-neutral-700")= displayValue(booking.userId && booking.userId.name)
-                div(class="min-w-0")
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") EMAIL
-                  dd(class="break-all text-sm text-neutral-700")= displayValue(booking.userId && booking.userId.email)
-                div
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") PHONE
-                  dd(class="text-sm text-neutral-700")= displayValue(booking.userId && booking.userId.phone)
+                        article.rounded-2xl.border.border-neutral-200.bg-white.p-6(class='sm:p-8')
+                            .mb-6.border-b.border-neutral-100.pb-4
+                                p.mb-2.font-mono.text-neutral-400(class='text-[9px] tracking-[0.2em]') CUSTOMER
+                                h2.text-xl.font-bold.tracking-tight Customer information
+                            dl.grid.gap-5
+                                .min-w-0
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) NAME
+                                    dd.break-words.text-sm.text-neutral-700= displayValue(booking.userId && booking.userId.name)
+                                .min-w-0
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) EMAIL
+                                    dd.break-all.text-sm.text-neutral-700= displayValue(booking.userId && booking.userId.email)
+                                div
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) PHONE
+                                    dd.text-sm.text-neutral-700= displayValue(booking.userId && booking.userId.phone)
 
-            article(class="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8")
-              div(class="mb-6 border-b border-neutral-100 pb-4")
-                p(class="mb-2 font-mono text-[9px] tracking-[0.2em] text-neutral-400") SERVICE
-                h2(class="text-xl font-bold tracking-tight") Service information
-              dl(class="grid gap-5 sm:grid-cols-2")
-                div(class="min-w-0 sm:col-span-2")
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") SERVICE NAME
-                  dd(class="break-words text-sm font-semibold text-neutral-900")= bookingServices.length ? bookingServices.map(service => service && service.name).filter(Boolean).join(', ') : 'Not available'
-                div
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") SERVICE PRICE
-                  dd(class="text-sm text-neutral-700")= formatAmount(booking.servicePrice)
-                div
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") DURATION
-                  dd(class="text-sm text-neutral-700")= booking.serviceDuration === null || booking.serviceDuration === undefined || booking.serviceDuration === '' ? 'Not available' : `${booking.serviceDuration} minutes`
-                div(class="sm:col-span-2")
-                  dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") BARBER
-                  dd(class="text-sm text-neutral-700")= displayValue(booking.barberId && booking.barberId.name)
+                        article.rounded-2xl.border.border-neutral-200.bg-white.p-6(class='sm:p-8')
+                            .mb-6.border-b.border-neutral-100.pb-4
+                                p.mb-2.font-mono.text-neutral-400(class='text-[9px] tracking-[0.2em]') SERVICE
+                                h2.text-xl.font-bold.tracking-tight Service information
+                            dl.grid.gap-5(class='sm:grid-cols-2')
+                                .min-w-0(class='sm:col-span-2')
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) SERVICE NAME
+                                    dd.break-words.text-sm.font-semibold.text-neutral-900= bookingServices.length ? bookingServices.map(service => service && service.name).filter(Boolean).join(', ') : 'Not available'
+                                div
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) SERVICE PRICE
+                                    dd.text-sm.text-neutral-700= formatAmount(booking.servicePrice)
+                                div
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) DURATION
+                                    dd.text-sm.text-neutral-700= booking.serviceDuration === null || booking.serviceDuration === undefined || booking.serviceDuration === '' ? 'Not available' : `${booking.serviceDuration} minutes`
+                                div(class='sm:col-span-2')
+                                    dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.16em]'
+                                    ) BARBER
+                                    dd.text-sm.text-neutral-700= displayValue(booking.barberId && booking.barberId.name)
 
-            article(class="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8")
-              div(class="mb-6 border-b border-neutral-100 pb-4")
-                p(class="mb-2 font-mono text-[9px] tracking-[0.2em] text-neutral-400") PAYMENT
-                h2(class="text-xl font-bold tracking-tight") Payment information
-              if payment
-                div(class="mb-6 flex flex-wrap items-center justify-between gap-3")
-                  p(class="text-sm text-neutral-500") Payment status
-                  span(class=`rounded-full px-3 py-1.5 font-mono text-[9px] font-bold tracking-[0.1em] ${paymentStatusClass}`)= displayValue(paymentStatus || payment.status)
-                dl(class="grid gap-5 sm:grid-cols-2")
-                  div
-                    dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") ADVANCE AMOUNT
-                    dd(class="text-sm text-neutral-700")= formatAmount(booking.advanceAmount)
-                  div
-                    dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") PAYMENT AMOUNT
-                    dd(class="text-sm font-semibold text-neutral-900")= formatAmount(payment.amount)
-                  div
-                    dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") CURRENCY
-                    dd(class="text-sm text-neutral-700")= displayValue(payment.currency)
-                  div(class="min-w-0")
-                    dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") PAYMENT CREATED
-                    dd(class="text-sm text-neutral-700")= formatDateTime(payment.createdAt)
-                  div(class="min-w-0 sm:col-span-2")
-                    dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") RAZORPAY ORDER ID
-                    dd(class="break-all font-mono text-xs leading-relaxed text-neutral-700")= displayValue(payment.razorpayOrderId)
-                  div(class="min-w-0 sm:col-span-2")
-                    dt(class="mb-2 font-mono text-[9px] font-bold tracking-[0.16em] text-neutral-400") RAZORPAY PAYMENT ID
-                    dd(class="break-all font-mono text-xs leading-relaxed text-neutral-700")= displayValue(payment.razorpayPaymentId)
-              else
-                div(class="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-5 py-8 text-center")
-                  p(class="font-mono text-[9px] font-bold tracking-[0.14em] text-neutral-400") NO PAYMENT RECORD
-                  p(class="mt-2 text-sm text-neutral-600") No payment record found.
-      else
-        section(class="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-14 text-center sm:px-10", aria-label="Booking unavailable")
-          span(class="mx-auto grid size-14 place-items-center rounded-full bg-white font-mono text-xl text-neutral-400", aria-hidden="true") —
-          h2(class="mt-5 text-xl font-bold tracking-tight") Booking unavailable
-          p(class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-neutral-500") Booking information could not be found.
+                        article.rounded-2xl.border.border-neutral-200.bg-white.p-6(class='sm:p-8')
+                            .mb-6.border-b.border-neutral-100.pb-4
+                                p.mb-2.font-mono.text-neutral-400(class='text-[9px] tracking-[0.2em]') PAYMENT
+                                h2.text-xl.font-bold.tracking-tight Payment information
+                            if payment
+                                .mb-6.flex.flex-wrap.items-center.justify-between.gap-3
+                                    p.text-sm.text-neutral-500 Payment status
+                                    span(
+                                        class=`rounded-full px-3 py-1.5 font-mono text-[9px] font-bold tracking-[0.1em] ${paymentStatusClass}`
+                                    )= displayValue(paymentStatus || payment.status)
+                                dl.grid.gap-5(class='sm:grid-cols-2')
+                                    div
+                                        dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                            class='text-[9px] tracking-[0.16em]'
+                                        ) ADVANCE AMOUNT
+                                        dd.text-sm.text-neutral-700= formatAmount(booking.advanceAmount)
+                                    div
+                                        dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                            class='text-[9px] tracking-[0.16em]'
+                                        ) PAYMENT AMOUNT
+                                        dd.text-sm.font-semibold.text-neutral-900= formatAmount(payment.amount)
+                                    div
+                                        dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                            class='text-[9px] tracking-[0.16em]'
+                                        ) CURRENCY
+                                        dd.text-sm.text-neutral-700= displayValue(payment.currency)
+                                    .min-w-0
+                                        dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                            class='text-[9px] tracking-[0.16em]'
+                                        ) PAYMENT CREATED
+                                        dd.text-sm.text-neutral-700= formatDateTime(payment.createdAt)
+                                    .min-w-0(class='sm:col-span-2')
+                                        dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                            class='text-[9px] tracking-[0.16em]'
+                                        ) RAZORPAY ORDER ID
+                                        dd.break-all.font-mono.text-xs.leading-relaxed.text-neutral-700= displayValue(payment.razorpayOrderId)
+                                    .min-w-0(class='sm:col-span-2')
+                                        dt.mb-2.font-mono.font-bold.text-neutral-400(
+                                            class='text-[9px] tracking-[0.16em]'
+                                        ) RAZORPAY PAYMENT ID
+                                        dd.break-all.font-mono.text-xs.leading-relaxed.text-neutral-700= displayValue(payment.razorpayPaymentId)
+                            else
+                                .rounded-xl.border.border-dashed.border-neutral-300.bg-neutral-50.px-5.py-8.text-center
+                                    p.font-mono.font-bold.text-neutral-400(
+                                        class='text-[9px] tracking-[0.14em]'
+                                    ) NO PAYMENT RECORD
+                                    p.mt-2.text-sm.text-neutral-600 No payment record found.
+            else
+                section.rounded-2xl.border.border-dashed.border-neutral-300.bg-neutral-50.px-6.py-14.text-center(
+                    class='sm:px-10',
+                    aria-label='Booking unavailable'
+                )
+                    span.mx-auto.grid.size-14.place-items-center.rounded-full.bg-white.font-mono.text-xl.text-neutral-400(
+                        aria-hidden='true'
+                    ) —
+                    h2.mt-5.text-xl.font-bold.tracking-tight Booking unavailable
+                    p.mx-auto.mt-2.max-w-md.text-sm.leading-relaxed.text-neutral-500 Booking information could not be found.
 
-  if booking
-    script.
-      const bookingId = document.getElementById('cancel-admin-booking')?.dataset.bookingId;
-      const actionFeedback = document.getElementById('admin-booking-feedback');
-      const showActionFeedback = (message, isError = false) => {
-        actionFeedback.textContent = message;
-        actionFeedback.classList.remove('hidden', 'border-red-200', 'bg-red-50', 'text-red-700', 'border-green-200', 'bg-green-50', 'text-green-800');
-        actionFeedback.classList.add(...(isError ? ['border-red-200', 'bg-red-50', 'text-red-700'] : ['border-green-200', 'bg-green-50', 'text-green-800']));
-      };
-      const sendBookingAction = async (url, method, body, button, loadingText) => {
-        if (button.disabled) return;
-        button.disabled = true;
-        const originalText = button.textContent;
-        button.textContent = loadingText;
-        try {
-          const response = await fetch(url, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
-          const result = await response.json();
-          if (!response.ok || result.success !== true) throw new Error(result.message || 'Could not update this booking.');
-          showActionFeedback(result.message || 'Booking updated successfully.');
-          window.setTimeout(() => window.location.reload(), 700);
-        } catch (error) {
-          showActionFeedback(error.message || 'Could not update this booking. Please try again.', true);
-          button.disabled = false;
-          button.textContent = originalText;
-        }
-      };
-      const cancelBookingButton = document.getElementById('cancel-admin-booking');
-      cancelBookingButton?.addEventListener('click', () => {
-        if (window.confirm('Cancel this appointment? This action cannot be undone.')) sendBookingAction(`/api/admin/bookings/${encodeURIComponent(bookingId)}/cancel`, 'PATCH', null, cancelBookingButton, 'CANCELLING…');
-      });
-      const rescheduleToggle = document.getElementById('toggle-reschedule');
-      const rescheduleForm = document.getElementById('admin-reschedule-form');
-      rescheduleToggle?.addEventListener('click', () => {
-        const opening = rescheduleForm.classList.contains('hidden');
-        rescheduleForm.classList.toggle('hidden', !opening);
-        rescheduleForm.classList.toggle('grid', opening);
-        rescheduleToggle.setAttribute('aria-expanded', String(opening));
-      });
-      rescheduleForm?.addEventListener('submit', (event) => {
-        event.preventDefault();
-        if (!rescheduleForm.reportValidity()) return;
-        const date = document.getElementById('reschedule-date').value;
-        const time = document.getElementById('reschedule-time').value;
-        const startTime = new Date(`${date}T${time}:00+05:30`).toISOString();
-        sendBookingAction(`/api/admin/bookings/${encodeURIComponent(bookingId)}/reschedule`, 'PATCH', { date, startTime }, document.getElementById('save-reschedule'), 'SAVING…');
-      });
+    if booking
+        script.
+            const bookingId = document.getElementById('cancel-admin-booking')?.dataset.bookingId;
+            const actionFeedback = document.getElementById('admin-booking-feedback');
+            const showActionFeedback = (message, isError = false) => {
+                actionFeedback.textContent = message;
+                actionFeedback.classList.remove(
+                    'hidden',
+                    'border-red-200',
+                    'bg-red-50',
+                    'text-red-700',
+                    'border-green-200',
+                    'bg-green-50',
+                    'text-green-800',
+                );
+                actionFeedback.classList.add(
+                    ...(isError
+                        ? ['border-red-200', 'bg-red-50', 'text-red-700']
+                        : ['border-green-200', 'bg-green-50', 'text-green-800']),
+                );
+            };
+            const sendBookingAction = async (url, method, body, button, loadingText) => {
+                if (button.disabled) return;
+                button.disabled = true;
+                const originalText = button.textContent;
+                button.textContent = loadingText;
+                try {
+                    const response = await fetch(url, {
+                        method,
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                        ...(body ? { body: JSON.stringify(body) } : {}),
+                    });
+                    const result = await response.json();
+                    if (!response.ok || result.success !== true)
+                        throw new Error(result.message || 'Could not update this booking.');
+                    showActionFeedback(result.message || 'Booking updated successfully.');
+                    window.setTimeout(() => window.location.reload(), 700);
+                } catch (error) {
+                    showActionFeedback(
+                        error.message || 'Could not update this booking. Please try again.',
+                        true,
+                    );
+                    button.disabled = false;
+                    button.textContent = originalText;
+                }
+            };
+            const cancelBookingButton = document.getElementById('cancel-admin-booking');
+            cancelBookingButton?.addEventListener('click', () => {
+                if (window.confirm('Cancel this appointment? This action cannot be undone.'))
+                    sendBookingAction(
+                        `/api/admin/bookings/${encodeURIComponent(bookingId)}/cancel`,
+                        'PATCH',
+                        null,
+                        cancelBookingButton,
+                        'CANCELLING…',
+                    );
+            });
+            const rescheduleToggle = document.getElementById('toggle-reschedule');
+            const rescheduleForm = document.getElementById('admin-reschedule-form');
+            rescheduleToggle?.addEventListener('click', () => {
+                const opening = rescheduleForm.classList.contains('hidden');
+                rescheduleForm.classList.toggle('hidden', !opening);
+                rescheduleForm.classList.toggle('grid', opening);
+                rescheduleToggle.setAttribute('aria-expanded', String(opening));
+            });
+            rescheduleForm?.addEventListener('submit', (event) => {
+                event.preventDefault();
+                if (!rescheduleForm.reportValidity()) return;
+                const date = document.getElementById('reschedule-date').value;
+                const time = document.getElementById('reschedule-time').value;
+                const startTime = new Date(`${date}T${time}:00+05:30`).toISOString();
+                sendBookingAction(
+                    `/api/admin/bookings/${encodeURIComponent(bookingId)}/reschedule`,
+                    'PATCH',
+                    { date, startTime },
+                    document.getElementById('save-reschedule'),
+                    'SAVING…',
+                );
+            });

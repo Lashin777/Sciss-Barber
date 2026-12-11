@@ -7,9 +7,25 @@ process.env.RAZORPAY_KEY_ID ||= 'rzp_test_sciss';
 process.env.RAZORPAY_KEY_SECRET ||= 'test-signing-secret';
 process.env.JWT_SECRET ||= 'sciss-test-jwt-secret';
 
-const [mongooseModule, bookingModel, serviceModel, rulesModel, barberModel, unavailableModel,
-    userModel, counterModel, paymentModel, otpModel, razorpayModule, bookingService, paymentService,
-    adminBookingService, emailService, userService, otpService] = await Promise.all([
+const [
+    mongooseModule,
+    bookingModel,
+    serviceModel,
+    rulesModel,
+    barberModel,
+    unavailableModel,
+    userModel,
+    counterModel,
+    paymentModel,
+    otpModel,
+    razorpayModule,
+    bookingService,
+    paymentService,
+    adminBookingService,
+    emailService,
+    userService,
+    otpService,
+] = await Promise.all([
     import('mongoose'),
     import('../models/bookingModel.js'),
     import('../models/Service.js'),
@@ -26,7 +42,7 @@ const [mongooseModule, bookingModel, serviceModel, rulesModel, barberModel, unav
     import('../services/AdminBookingService.js'),
     import('../services/emailService.js'),
     import('../services/UserService.js'),
-    import('../services/otpService.js')
+    import('../services/otpService.js'),
 ]);
 
 const mongoose = mongooseModule.default;
@@ -42,10 +58,18 @@ const Otp = otpModel.default;
 const razorpay = razorpayModule.default;
 
 const makeQuery = (value) => ({
-    session() { return this; },
-    populate() { return this; },
-    select() { return this; },
-    then(resolve, reject) { return Promise.resolve(value).then(resolve, reject); }
+    session() {
+        return this;
+    },
+    populate() {
+        return this;
+    },
+    select() {
+        return this;
+    },
+    then(resolve, reject) {
+        return Promise.resolve(value).then(resolve, reject);
+    },
 });
 
 test('signup, email verification, login, multi-service booking, notification, payment, and admin completion', async () => {
@@ -56,13 +80,30 @@ test('signup, email verification, login, multi-service booking, notification, pa
     };
 
     const services = [
-        { _id: '65aa00000000000000000001', name: 'Haircut', price: 500, duration: 30, isActive: true },
-        { _id: '65aa00000000000000000002', name: 'Beard trim', price: 250, duration: 15, isActive: true }
+        {
+            _id: '65aa00000000000000000001',
+            name: 'Haircut',
+            price: 500,
+            duration: 30,
+            isActive: true,
+        },
+        {
+            _id: '65aa00000000000000000002',
+            name: 'Beard trim',
+            price: 250,
+            duration: 15,
+            isActive: true,
+        },
     ];
     const barber = { _id: '65aa00000000000000000003', name: 'Test Barber', isActive: true };
     const rules = {
-        _id: '65aa00000000000000000004', openingTime: '10:00', closingTime: '18:00',
-        weeklyOff: 'SUNDAY', maxConcurrentBookings: 2, bufferMinutes: 0, advancePayment: 100
+        _id: '65aa00000000000000000004',
+        openingTime: '10:00',
+        closingTime: '18:00',
+        weeklyOff: 'SUNDAY',
+        maxConcurrentBookings: 2,
+        bufferMinutes: 0,
+        advancePayment: 100,
     };
     let bookingRecord;
     let paymentRecord;
@@ -74,7 +115,7 @@ test('signup, email verification, login, multi-service booking, notification, pa
     try {
         replace(mongoose, 'startSession', async () => ({
             withTransaction: async (callback) => callback(),
-            endSession: async () => {}
+            endSession: async () => {},
         }));
         replace(User, 'findOne', (filter) => {
             if (filter.role === 'ADMIN') return makeQuery({ email: 'shop@example.invalid' });
@@ -84,8 +125,10 @@ test('signup, email verification, login, multi-service booking, notification, pa
             customer = {
                 ...record,
                 _id: '65aa00000000000000000006',
-                role: 'CUSTOMER', status: 'ACTIVE', tokenVersion: 0,
-                isEmailVerified: false
+                role: 'CUSTOMER',
+                status: 'ACTIVE',
+                tokenVersion: 0,
+                isEmailVerified: false,
             };
             return customer;
         });
@@ -98,15 +141,28 @@ test('signup, email verification, login, multi-service booking, notification, pa
 
         let requestedOtp;
         const created = await userService.UsersignUp(
-            'test.customer@example.invalid', 'Test Customer', 'strong-password-1', '9876543210',
-            async (email, purpose) => { requestedOtp = { email, purpose }; return '123456'; }
+            'test.customer@example.invalid',
+            'Test Customer',
+            'strong-password-1',
+            '9876543210',
+            async (email, purpose) => {
+                requestedOtp = { email, purpose };
+                return '123456';
+            }
         );
         assert.equal(created.phone, '9876543210');
-        assert.deepEqual(requestedOtp, { email: 'test.customer@example.invalid', purpose: 'EMAIL_VERIFICATION' });
+        assert.deepEqual(requestedOtp, {
+            email: 'test.customer@example.invalid',
+            purpose: 'EMAIL_VERIFICATION',
+        });
 
         otpRecord = {
-            _id: '65aa00000000000000000009', email: customer.email, otp: '123456',
-            purpose: 'EMAIL_VERIFICATION', expiresAt: new Date(Date.now() + 60_000), isUsed: false
+            _id: '65aa00000000000000000009',
+            email: customer.email,
+            otp: '123456',
+            purpose: 'EMAIL_VERIFICATION',
+            expiresAt: new Date(Date.now() + 60_000),
+            isUsed: false,
         };
         await otpService.verifyOtp(customer.email, '123456', 'EMAIL_VERIFICATION');
         const login = await userService.userLogin(customer.email, 'strong-password-1');
@@ -125,12 +181,19 @@ test('signup, email verification, login, multi-service booking, notification, pa
             bookingRecord = { ...record, _id: '65aa00000000000000000005', async save() {} };
             return [bookingRecord];
         });
-        replace(Booking, 'findById', () => makeQuery({
-            ...bookingRecord,
-            userId: { name: 'Test Customer', email: 'test@example.invalid' },
-            serviceId: services[0], serviceIds: services, barberId: barber
-        }));
-        const mailer = async (message) => { notification = message; return { accepted: [message.to] }; };
+        replace(Booking, 'findById', () =>
+            makeQuery({
+                ...bookingRecord,
+                userId: { name: 'Test Customer', email: 'test@example.invalid' },
+                serviceId: services[0],
+                serviceIds: services,
+                barberId: barber,
+            })
+        );
+        const mailer = async (message) => {
+            notification = message;
+            return { accepted: [message.to] };
+        };
         const notifyAdmin = (payload) => emailService.sendBookingNotification(payload, mailer);
         const appointmentDate = '2035-11-19';
         const appointmentStart = new Date(2035, 10, 19, 10, 45, 0);
@@ -139,21 +202,31 @@ test('signup, email verification, login, multi-service booking, notification, pa
             serviceIds: services.map((service) => service._id),
             date: appointmentDate,
             startTime: appointmentStart.toISOString(),
-            notificationSender: notifyAdmin
+            notificationSender: notifyAdmin,
         });
 
         assert.equal(booking.servicePrice, 750);
         assert.equal(booking.serviceDuration, 45);
         assert.equal(booking.serviceIds.length, 2);
-        assert.equal(booking.appointmentEnd.getTime() - booking.appointmentStart.getTime(), 45 * 60 * 1000);
+        assert.equal(
+            booking.appointmentEnd.getTime() - booking.appointmentStart.getTime(),
+            45 * 60 * 1000
+        );
         assert.equal(notification.to, 'shop@example.invalid');
         assert.match(notification.text, /Haircut, Beard trim/);
 
-        replace(Booking, 'findOne', () => makeQuery({
-            ...booking, userId: customer._id, status: 'PENDING'
-        }));
+        replace(Booking, 'findOne', () =>
+            makeQuery({
+                ...booking,
+                userId: customer._id,
+                status: 'PENDING',
+            })
+        );
         replace(Payment, 'findOne', () => makeQuery(null));
-        replace(Payment, 'create', async (record) => { paymentRecord = record; return record; });
+        replace(Payment, 'create', async (record) => {
+            paymentRecord = record;
+            return record;
+        });
         const originalCreateOrder = razorpay.orders.create;
         razorpay.orders.create = async (order) => {
             razorpayOrderInput = order;
@@ -176,21 +249,35 @@ test('signup, email verification, login, multi-service booking, notification, pa
 
         const paidBooking = { ...booking, status: 'PENDING', async save() {} };
         paymentRecord = {
-            _id: '65aa00000000000000000007', bookingId: booking._id,
-            userId: customer._id, razorpayOrderId: 'order_test_sciss',
-            amount: 100, currency: 'INR', status: 'PENDING', async save() {}
+            _id: '65aa00000000000000000007',
+            bookingId: booking._id,
+            userId: customer._id,
+            razorpayOrderId: 'order_test_sciss',
+            amount: 100,
+            currency: 'INR',
+            status: 'PENDING',
+            async save() {},
         };
-        replace(Payment, 'findOne', (filter) => makeQuery(filter.razorpayOrderId ? paymentRecord : paymentRecord));
+        replace(Payment, 'findOne', (filter) =>
+            makeQuery(filter.razorpayOrderId ? paymentRecord : paymentRecord)
+        );
         replace(Booking, 'findOne', () => makeQuery(paidBooking));
         const originalFetchPayment = razorpay.payments.fetch;
         razorpay.payments.fetch = async () => ({
-            order_id: 'order_test_sciss', status: 'captured', amount: 10000, currency: 'INR'
+            order_id: 'order_test_sciss',
+            status: 'captured',
+            amount: 10000,
+            currency: 'INR',
         });
         try {
             const signature = createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-                .update('order_test_sciss|pay_test_sciss').digest('hex');
+                .update('order_test_sciss|pay_test_sciss')
+                .digest('hex');
             const verified = await paymentService.verifyPaymentService(
-                'order_test_sciss', 'pay_test_sciss', signature, customer._id
+                'order_test_sciss',
+                'pay_test_sciss',
+                signature,
+                customer._id
             );
             assert.equal(verified.payment.status, 'SUCCESS');
             assert.equal(verified.booking.status, 'CONFIRMED');

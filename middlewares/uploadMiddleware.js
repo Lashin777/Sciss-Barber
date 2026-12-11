@@ -22,11 +22,11 @@ const localStorage = multer.diskStorage({
             'image/jpeg': '.jpg',
             'image/png': '.png',
             'image/webp': '.webp',
-            'image/gif': '.gif'
+            'image/gif': '.gif',
         };
         const uniqueName = `profile-${randomUUID()}${extensionByMimeType[file.mimetype] || ''}`;
         cb(null, uniqueName);
-    }
+    },
 });
 
 if (!cloudinaryConfigured) fs.mkdirSync(uploadDirectory, { recursive: true });
@@ -46,8 +46,8 @@ const upload = multer({
     storage: cloudinaryConfigured ? multer.memoryStorage() : localStorage,
     fileFilter,
     limits: {
-        fileSize: 2 * 1024 * 1024
-    }
+        fileSize: 2 * 1024 * 1024,
+    },
 });
 
 export default upload;

@@ -8,7 +8,7 @@ const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const rewardReferralOnFirstBookingService = async (referredUserId, session) => {
     const referral = await Referral.findOne({
         referredUserId,
-        rewardStatus: 'PENDING_POLICY'
+        rewardStatus: 'PENDING_POLICY',
     }).session(session);
 
     if (!referral) return null;
@@ -27,10 +27,10 @@ const rewardReferralOnFirstBookingService = async (referredUserId, session) => {
             $set: {
                 rewardStatus: 'REWARDED',
                 rewardAmount: 50,
-                walletTransactionId: walletTransaction._id
-            }
+                walletTransactionId: walletTransaction._id,
+            },
         },
-        { new: true, runValidators: true, session }
+        { returnDocument: 'after', runValidators: true, session }
     );
 
     if (!updatedReferral) {
@@ -40,12 +40,18 @@ const rewardReferralOnFirstBookingService = async (referredUserId, session) => {
     return updatedReferral;
 };
 
-const getUserReferralsService = async (userId) => Referral.find({ referrerId: userId })
-    .populate('referredUserId', 'name email')
-    .sort({ createdAt: -1, _id: -1 })
-    .lean();
+const getUserReferralsService = async (userId) =>
+    Referral.find({ referrerId: userId })
+        .populate('referredUserId', 'name email')
+        .sort({ createdAt: -1, _id: -1 })
+        .lean();
 
-const getAdminReferralsService = async ({ page = 1, limit = 10, search = '', status = '' } = {}) => {
+const getAdminReferralsService = async ({
+    page = 1,
+    limit = 10,
+    search = '',
+    status = '',
+} = {}) => {
     const currentPage = Number(page);
     const pageSize = Number(limit);
     if (!Number.isInteger(currentPage) || currentPage < 1) {
@@ -69,34 +75,37 @@ const getAdminReferralsService = async ({ page = 1, limit = 10, search = '', sta
             $or: [
                 { name: { $regex: escapedSearch, $options: 'i' } },
                 { email: { $regex: escapedSearch, $options: 'i' } },
-                { phone: { $regex: escapedSearch, $options: 'i' } }
-            ]
-        }).select('_id').lean();
+                { phone: { $regex: escapedSearch, $options: 'i' } },
+            ],
+        })
+            .select('_id')
+            .lean();
         const matchingUserIds = matchingUsers.map((user) => user._id);
         filter.$or = [
             { referralCode: { $regex: escapedSearch, $options: 'i' } },
             { referrerId: { $in: matchingUserIds } },
-            { referredUserId: { $in: matchingUserIds } }
+            { referredUserId: { $in: matchingUserIds } },
         ];
     }
 
-    const [totalReferrals, rewardPending, rewardsIssued, rewardTotals, filteredCount, referrals] = await Promise.all([
-        Referral.countDocuments(),
-        Referral.countDocuments({ rewardStatus: 'PENDING_POLICY' }),
-        Referral.countDocuments({ rewardStatus: 'REWARDED' }),
-        Referral.aggregate([
-            { $match: { rewardStatus: 'REWARDED' } },
-            { $group: { _id: null, amount: { $sum: '$rewardAmount' } } }
-        ]),
-        Referral.countDocuments(filter),
-        Referral.find(filter)
-            .populate('referrerId', 'name email phone referralCode')
-            .populate('referredUserId', 'name email phone')
-            .sort({ createdAt: -1, _id: -1 })
-            .skip((currentPage - 1) * pageSize)
-            .limit(pageSize)
-            .lean()
-    ]);
+    const [totalReferrals, rewardPending, rewardsIssued, rewardTotals, filteredCount, referrals] =
+        await Promise.all([
+            Referral.countDocuments(),
+            Referral.countDocuments({ rewardStatus: 'PENDING_POLICY' }),
+            Referral.countDocuments({ rewardStatus: 'REWARDED' }),
+            Referral.aggregate([
+                { $match: { rewardStatus: 'REWARDED' } },
+                { $group: { _id: null, amount: { $sum: '$rewardAmount' } } },
+            ]),
+            Referral.countDocuments(filter),
+            Referral.find(filter)
+                .populate('referrerId', 'name email phone referralCode')
+                .populate('referredUserId', 'name email phone')
+                .sort({ createdAt: -1, _id: -1 })
+                .skip((currentPage - 1) * pageSize)
+                .limit(pageSize)
+                .lean(),
+        ]);
 
     return {
         summary: {
@@ -104,15 +113,15 @@ const getAdminReferralsService = async ({ page = 1, limit = 10, search = '', sta
             verifiedSignups: totalReferrals,
             rewardPolicyPending: rewardPending,
             rewardsIssued,
-            rewardAmountIssued: rewardTotals[0]?.amount || 0
+            rewardAmountIssued: rewardTotals[0]?.amount || 0,
         },
         referrals,
         pagination: {
             page: currentPage,
             limit: pageSize,
             total: filteredCount,
-            totalPages: Math.ceil(filteredCount / pageSize)
-        }
+            totalPages: Math.ceil(filteredCount / pageSize),
+        },
     };
 };
 

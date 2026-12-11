@@ -4,7 +4,11 @@ import { createHash } from 'node:crypto';
 const uploadImageToCloudinary = async (file) => {
     if (!file?.buffer) throw new Error('The uploaded profile image is unavailable');
 
-    const { CLOUDINARY_CLOUD_NAME: cloudName, CLOUDINARY_API_KEY: apiKey, CLOUDINARY_API_SECRET: apiSecret } = process.env;
+    const {
+        CLOUDINARY_CLOUD_NAME: cloudName,
+        CLOUDINARY_API_KEY: apiKey,
+        CLOUDINARY_API_SECRET: apiSecret,
+    } = process.env;
     if (!cloudName || !apiKey || !apiSecret) {
         const error = new Error('Profile image storage is not configured');
         error.statusCode = 503;
@@ -25,13 +29,20 @@ const uploadImageToCloudinary = async (file) => {
 
     let response;
     try {
-        response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
-            method: 'POST',
-            body: form,
-            signal: AbortSignal.timeout(20000)
-        });
+        response = await fetch(
+            `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+            {
+                method: 'POST',
+                body: form,
+                signal: AbortSignal.timeout(20000),
+            }
+        );
     } catch (cause) {
-        const error = new Error(cause.name === 'TimeoutError' ? 'Profile image upload timed out' : 'Could not connect to image storage');
+        const error = new Error(
+            cause.name === 'TimeoutError'
+                ? 'Profile image upload timed out'
+                : 'Could not connect to image storage'
+        );
         error.statusCode = cause.name === 'TimeoutError' ? 504 : 502;
         throw error;
     }
@@ -47,7 +58,11 @@ const uploadImageToCloudinary = async (file) => {
 
 // Worked by Codex: delete only profile assets owned by this app's Cloudinary folder.
 const deleteCloudinaryProfileImage = async (imageUrl) => {
-    const { CLOUDINARY_CLOUD_NAME: cloudName, CLOUDINARY_API_KEY: apiKey, CLOUDINARY_API_SECRET: apiSecret } = process.env;
+    const {
+        CLOUDINARY_CLOUD_NAME: cloudName,
+        CLOUDINARY_API_KEY: apiKey,
+        CLOUDINARY_API_SECRET: apiSecret,
+    } = process.env;
     if (!cloudName || !apiKey || !apiSecret || typeof imageUrl !== 'string') return false;
 
     let imagePath;
@@ -59,7 +74,8 @@ const deleteCloudinaryProfileImage = async (imageUrl) => {
         return false;
     }
 
-    if (imagePath[0] !== cloudName || imagePath[1] !== 'image' || imagePath[2] !== 'upload') return false;
+    if (imagePath[0] !== cloudName || imagePath[1] !== 'image' || imagePath[2] !== 'upload')
+        return false;
     const folderIndex = imagePath.indexOf('sciss-barber', 3);
     if (folderIndex < 0 || imagePath[folderIndex + 1] !== 'profiles') return false;
     const publicIdParts = imagePath.slice(folderIndex);
@@ -81,20 +97,29 @@ const deleteCloudinaryProfileImage = async (imageUrl) => {
 
     let response;
     try {
-        response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`, {
-            method: 'POST',
-            body: form,
-            signal: AbortSignal.timeout(20000)
-        });
+        response = await fetch(
+            `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`,
+            {
+                method: 'POST',
+                body: form,
+                signal: AbortSignal.timeout(20000),
+            }
+        );
     } catch (cause) {
-        const error = new Error(cause.name === 'TimeoutError' ? 'Profile image cleanup timed out' : 'Could not connect to image storage');
+        const error = new Error(
+            cause.name === 'TimeoutError'
+                ? 'Profile image cleanup timed out'
+                : 'Could not connect to image storage'
+        );
         error.statusCode = cause.name === 'TimeoutError' ? 504 : 502;
         throw error;
     }
 
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !['ok', 'not found'].includes(result.result)) {
-        const error = new Error(result.error?.message || 'Could not remove the previous profile image');
+        const error = new Error(
+            result.error?.message || 'Could not remove the previous profile image'
+        );
         error.statusCode = 502;
         throw error;
     }

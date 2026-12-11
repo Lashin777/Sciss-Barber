@@ -1,17 +1,20 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
-const barberSchema = new mongoose.Schema({
-    name: {
-        type: String,
-        required: true,
-        trim: true
+const barberSchema = new mongoose.Schema(
+    {
+        name: {
+            type: String,
+            required: true,
+            trim: true,
+        },
+        isActive: {
+            type: Boolean,
+            default: true,
+        },
     },
-    isActive: {
-        type: Boolean,
-        default: true
-    }
-}, { timestamps: true });
+    { timestamps: true }
+);
 
-const Barber = mongoose.model("Barber", barberSchema);
+const Barber = mongoose.model('Barber', barberSchema);
 
 export default Barber;

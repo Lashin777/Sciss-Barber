@@ -1,10 +1,9 @@
-import passport from "passport";
-
+import passport from 'passport';
 
 const googleAuthMiddleWare = (req, res, next) => {
     passport.authenticate('google', { session: false }, (err, user, info) => {
         if (err) {
-            return next(err)
+            return next(err);
         }
 
         if (!user) {
@@ -12,12 +11,12 @@ const googleAuthMiddleWare = (req, res, next) => {
                 return res.redirect('/login?error=BLOCKED');
             }
 
-            return res.redirect('/login?error=GOOGLE_FAILED')
+            return res.redirect('/login?error=GOOGLE_FAILED');
         }
 
         req.user = user;
-        next()
-    })(req, res, next)
+        next();
+    })(req, res, next);
 };
 
-export default googleAuthMiddleWare
+export default googleAuthMiddleWare;

@@ -1,25 +1,23 @@
 import Service from '../models/Service.js';
 import ServiceCategory from '../models/ServiceCategory.js';
 
-
-
 const addService = async (serviceData) => {
-    try{
-        const { name,categoryId,description,price,duration} = serviceData;
+    try {
+        const { name, categoryId, description, price, duration } = serviceData;
         const category = await ServiceCategory.findById(categoryId);
 
-        if(!category){
-            throw new Error("category not Found");
+        if (!category) {
+            throw new Error('category not Found');
         }
-        const newService = await Service.create(serviceData)
-        return newService
-    }catch(error){
-        throw(error)
+        const newService = await Service.create(serviceData);
+        return newService;
+    } catch (error) {
+        throw error;
     }
 };
 
 const getAllServices = async () => {
-    const services = await Service.find({isActive:true});
+    const services = await Service.find({ isActive: true });
     return services;
 };
 
@@ -27,36 +25,35 @@ const getServiceById = async (serviceId) => {
     const service = await Service.findById(serviceId);
 
     if (!service) {
-        throw new Error("Service not found");
+        throw new Error('Service not found');
     }
 
     return service;
 };
 
-const updateService = async(serviceId,updateData)=>{
-        const service = await Service.findById(serviceId);
-        if(!service){
-            throw new Error("Service not Found");
-        }
-        if(updateData.categoryId){
-            const category = await ServiceCategory.findById(updateData.categoryId);
+const updateService = async (serviceId, updateData) => {
+    const service = await Service.findById(serviceId);
+    if (!service) {
+        throw new Error('Service not Found');
+    }
+    if (updateData.categoryId) {
+        const category = await ServiceCategory.findById(updateData.categoryId);
 
-            if(!category){
-                throw new Error("category not found ")
-            }
+        if (!category) {
+            throw new Error('category not found ');
         }
-        Object.assign(service,updateData);
+    }
+    Object.assign(service, updateData);
 
-        await service.save();
-        return service
-    
-}
+    await service.save();
+    return service;
+};
 
 const deleteService = async (serviceId) => {
     const service = await Service.findById(serviceId);
 
     if (!service) {
-        throw new Error("Service not found");
+        throw new Error('Service not found');
     }
 
     service.isActive = false;
@@ -69,12 +66,11 @@ const deleteService = async (serviceId) => {
 const getServicesByCategory = async (categoryId) => {
     const services = await Service.find({
         categoryId,
-        isActive: true
+        isActive: true,
     });
 
     return services;
 };
-
 
 const getAllServicesForAdmin = async (page = 1, limit = 10, filters = {}) => {
     const query = {};
@@ -86,11 +82,13 @@ const getAllServicesForAdmin = async (page = 1, limit = 10, filters = {}) => {
     if (search) {
         const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const searchRegex = new RegExp(escapedSearch, 'i');
-        const matchingCategories = await ServiceCategory.find({ name: searchRegex }).distinct('_id');
+        const matchingCategories = await ServiceCategory.find({ name: searchRegex }).distinct(
+            '_id'
+        );
         query.$or = [
             { name: searchRegex },
             { description: searchRegex },
-            ...(matchingCategories.length ? [{ categoryId: { $in: matchingCategories } }] : [])
+            ...(matchingCategories.length ? [{ categoryId: { $in: matchingCategories } }] : []),
         ];
     }
 
@@ -107,10 +105,9 @@ const getAllServicesForAdmin = async (page = 1, limit = 10, filters = {}) => {
     return { services, totalServices, page: safePage };
 };
 
-const getAllServiceCategories = async()=>{
-    return ServiceCategory.find().sort({name:1});
+const getAllServiceCategories = async () => {
+    return ServiceCategory.find().sort({ name: 1 });
 };
-
 
 export {
     getAllServices,
@@ -120,5 +117,5 @@ export {
     deleteService,
     getServicesByCategory,
     getAllServicesForAdmin,
-    getAllServiceCategories
+    getAllServiceCategories,
 };

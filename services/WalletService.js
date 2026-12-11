@@ -1,4 +1,3 @@
-
 import Wallet from '../models/WalletModel.js';
 import AppError from '../utils/AppError.js';
 import WalletTransaction from '../models/WalletTransactionModel.js';
@@ -12,15 +11,15 @@ const CreateWalletService = async (userId, session = null) => {
             $setOnInsert: {
                 userId,
                 createdAt: now,
-                updatedAt: now
-            }
+                updatedAt: now,
+            },
         },
         {
             upsert: true,
-            new: true,
+            returnDocument: 'after',
             setDefaultsOnInsert: true,
             timestamps: false,
-            ...(session ? { session } : {})
+            ...(session ? { session } : {}),
         }
     );
 };
@@ -54,7 +53,7 @@ const getWalletTransactionsService = async (userId, { page = 1, limit = 10 } = {
             .sort({ createdAt: -1, _id: -1 })
             .skip((currentPage - 1) * pageSize)
             .limit(pageSize),
-        WalletTransaction.countDocuments(filter)
+        WalletTransaction.countDocuments(filter),
     ]);
 
     return {
@@ -63,22 +62,22 @@ const getWalletTransactionsService = async (userId, { page = 1, limit = 10 } = {
             page: currentPage,
             limit: pageSize,
             total,
-            totalPages: Math.ceil(total / pageSize)
-        }
+            totalPages: Math.ceil(total / pageSize),
+        },
     };
 };
 
 const validateTransaction = (amount, reason, referenceId, allowedReasons) => {
     if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
-        throw new AppError('Invalid transaction amount',400);
+        throw new AppError('Invalid transaction amount', 400);
     }
 
     if (!allowedReasons.includes(reason)) {
-        throw new AppError('Invalid transaction reason',400);
+        throw new AppError('Invalid transaction reason', 400);
     }
 
     if (!mongoose.isValidObjectId(referenceId)) {
-        throw new AppError('Invalid transaction reference',400);
+        throw new AppError('Invalid transaction reference', 400);
     }
 };
 
@@ -109,13 +108,7 @@ const throwDuplicateTransactionConflict = (error) => {
     throw error;
 };
 
-const creditWalletService = async (
-    userId,
-    amount,
-    reason,
-    referenceId,
-    session = null
-) => {
+const creditWalletService = async (userId, amount, reason, referenceId, session = null) => {
     validateTransaction(amount, reason, referenceId, ['BOOKING_REFUND', 'REFERRAL_REWARD']);
 
     try {
@@ -126,7 +119,7 @@ const creditWalletService = async (
                 walletId: wallet._id,
                 type: 'CREDIT',
                 reason,
-                referenceId
+                referenceId,
             }).session(activeSession);
 
             if (existingTransaction) {
@@ -136,18 +129,23 @@ const creditWalletService = async (
             const updatedWallet = await Wallet.findOneAndUpdate(
                 { _id: wallet._id },
                 { $inc: { balance: amount } },
-                { new: true, session: activeSession, runValidators: true }
+                { returnDocument: 'after', session: activeSession, runValidators: true }
             );
             if (!updatedWallet) throw new AppError('Wallet not found', 404);
 
-            const createdTransactions = await WalletTransaction.create([{
-                walletId: updatedWallet._id,
-                type: 'CREDIT',
-                amount,
-                reason,
-                referenceId,
-                balanceAfter: updatedWallet.balance
-            }], { session: activeSession });
+            const createdTransactions = await WalletTransaction.create(
+                [
+                    {
+                        walletId: updatedWallet._id,
+                        type: 'CREDIT',
+                        amount,
+                        reason,
+                        referenceId,
+                        balanceAfter: updatedWallet.balance,
+                    },
+                ],
+                { session: activeSession }
+            );
 
             return createdTransactions[0];
         });
@@ -156,13 +154,7 @@ const creditWalletService = async (
     }
 };
 
-const debitWalletService = async (
-    userId,
-    amount,
-    reason,
-    referenceId,
-    session = null
-) => {
+const debitWalletService = async (userId, amount, reason, referenceId, session = null) => {
     validateTransaction(amount, reason, referenceId, ['BOOKING_PAYMENT']);
 
     try {
@@ -173,7 +165,7 @@ const debitWalletService = async (
                 walletId: wallet._id,
                 type: 'DEBIT',
                 reason,
-                referenceId
+                referenceId,
             }).session(activeSession);
 
             if (existingTransaction) {
@@ -183,18 +175,23 @@ const debitWalletService = async (
             const updatedWallet = await Wallet.findOneAndUpdate(
                 { _id: wallet._id, balance: { $gte: amount } },
                 { $inc: { balance: -amount } },
-                { new: true, session: activeSession, runValidators: true }
+                { returnDocument: 'after', session: activeSession, runValidators: true }
             );
             if (!updatedWallet) throw new AppError('Insufficient wallet balance', 400);
 
-            const createdTransactions = await WalletTransaction.create([{
-                walletId: updatedWallet._id,
-                type: 'DEBIT',
-                amount,
-                reason,
-                referenceId,
-                balanceAfter: updatedWallet.balance
-            }], { session: activeSession });
+            const createdTransactions = await WalletTransaction.create(
+                [
+                    {
+                        walletId: updatedWallet._id,
+                        type: 'DEBIT',
+                        amount,
+                        reason,
+                        referenceId,
+                        balanceAfter: updatedWallet.balance,
+                    },
+                ],
+                { session: activeSession }
+            );
 
             return createdTransactions[0];
         });
@@ -208,5 +205,5 @@ export {
     getWalletBalanceService,
     getWalletTransactionsService,
     creditWalletService,
-    debitWalletService
+    debitWalletService,
 };

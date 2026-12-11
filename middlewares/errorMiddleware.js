@@ -13,7 +13,7 @@ const errorMiddleware = (err, req, res, next) => {
             success: false,
             message: isProduction
                 ? 'Internal Server Error'
-                : err.message || 'Internal Server Error'
+                : err.message || 'Internal Server Error',
         });
     }
 

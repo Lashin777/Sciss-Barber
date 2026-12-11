@@ -55,8 +55,8 @@ const buildDateFilter = (from, to) => {
         range: {
             from: startDate?.value || null,
             to: endDate?.value || null,
-            timezone: 'Asia/Kolkata'
-        }
+            timezone: 'Asia/Kolkata',
+        },
     };
 };
 
@@ -68,49 +68,66 @@ const getPaymentTotals = async (dateFilter) => {
                 _id: null,
                 paymentRecords: { $sum: 1 },
                 successfulPayments: {
-                    $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, 1, 0] }
+                    $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, 1, 0] },
                 },
                 totalRevenue: {
                     $sum: {
                         $cond: [
-                            { $and: [{ $eq: ['$status', 'SUCCESS'] }, { $eq: ['$method', 'RAZORPAY'] }] },
+                            {
+                                $and: [
+                                    { $eq: ['$status', 'SUCCESS'] },
+                                    { $eq: ['$method', 'RAZORPAY'] },
+                                ],
+                            },
                             '$amount',
-                            0
-                        ]
-                    }
+                            0,
+                        ],
+                    },
                 },
                 totalBookingSales: {
-                    $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, '$amount', 0] }
+                    $sum: { $cond: [{ $eq: ['$status', 'SUCCESS'] }, '$amount', 0] },
                 },
                 onlinePaymentRevenue: {
                     $sum: {
                         $cond: [
-                            { $and: [{ $eq: ['$status', 'SUCCESS'] }, { $eq: ['$method', 'RAZORPAY'] }] },
+                            {
+                                $and: [
+                                    { $eq: ['$status', 'SUCCESS'] },
+                                    { $eq: ['$method', 'RAZORPAY'] },
+                                ],
+                            },
                             '$amount',
-                            0
-                        ]
-                    }
+                            0,
+                        ],
+                    },
                 },
                 walletPaymentRevenue: {
                     $sum: {
                         $cond: [
-                            { $and: [{ $eq: ['$status', 'SUCCESS'] }, { $eq: ['$method', 'WALLET'] }] },
+                            {
+                                $and: [
+                                    { $eq: ['$status', 'SUCCESS'] },
+                                    { $eq: ['$method', 'WALLET'] },
+                                ],
+                            },
                             '$amount',
-                            0
-                        ]
-                    }
-                }
-            }
-        }
+                            0,
+                        ],
+                    },
+                },
+            },
+        },
     ]);
-    return totals || {
-        paymentRecords: 0,
-        successfulPayments: 0,
-        totalRevenue: 0,
-        totalBookingSales: 0,
-        onlinePaymentRevenue: 0,
-        walletPaymentRevenue: 0
-    };
+    return (
+        totals || {
+            paymentRecords: 0,
+            successfulPayments: 0,
+            totalRevenue: 0,
+            totalBookingSales: 0,
+            onlinePaymentRevenue: 0,
+            walletPaymentRevenue: 0,
+        }
+    );
 };
 
 const buildRevenueChartData = async ({ view, from, to, now = new Date() }) => {
@@ -118,9 +135,13 @@ const buildRevenueChartData = async ({ view, from, to, now = new Date() }) => {
     const selectedParts = selectedDate
         ? selectedDate.split('-').map(Number)
         : (() => {
-            const indiaDate = new Date(now.getTime() + INDIA_OFFSET_MS);
-            return [indiaDate.getUTCFullYear(), indiaDate.getUTCMonth() + 1, indiaDate.getUTCDate()];
-        })();
+              const indiaDate = new Date(now.getTime() + INDIA_OFFSET_MS);
+              return [
+                  indiaDate.getUTCFullYear(),
+                  indiaDate.getUTCMonth() + 1,
+                  indiaDate.getUTCDate(),
+              ];
+          })();
     const [selectedYear, selectedMonth, selectedDay] = selectedParts;
     let periodStart;
     let periodEnd;
@@ -132,27 +153,58 @@ const buildRevenueChartData = async ({ view, from, to, now = new Date() }) => {
         const selectedUtcDate = new Date(Date.UTC(selectedYear, selectedMonth - 1, selectedDay));
         const daysSinceMonday = (selectedUtcDate.getUTCDay() + 6) % 7;
         const monday = new Date(selectedUtcDate.getTime() - daysSinceMonday * 24 * 60 * 60 * 1000);
-        periodStart = indiaDateStart(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate());
+        periodStart = indiaDateStart(
+            monday.getUTCFullYear(),
+            monday.getUTCMonth() + 1,
+            monday.getUTCDate()
+        );
         periodEnd = new Date(periodStart.getTime() + 7 * 24 * 60 * 60 * 1000);
         keys = Array.from({ length: 7 }, (_, index) => {
-            const indiaDate = new Date(periodStart.getTime() + index * 24 * 60 * 60 * 1000 + INDIA_OFFSET_MS);
+            const indiaDate = new Date(
+                periodStart.getTime() + index * 24 * 60 * 60 * 1000 + INDIA_OFFSET_MS
+            );
             return `${indiaDate.getUTCFullYear()}-${String(indiaDate.getUTCMonth() + 1).padStart(2, '0')}-${String(indiaDate.getUTCDate()).padStart(2, '0')}`;
         });
         format = '%Y-%m-%d';
-        const startLabel = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(periodStart);
-        const endLabel = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(periodEnd.getTime() - 1));
+        const startLabel = new Intl.DateTimeFormat('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'Asia/Kolkata',
+        }).format(periodStart);
+        const endLabel = new Intl.DateTimeFormat('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'Asia/Kolkata',
+        }).format(new Date(periodEnd.getTime() - 1));
         periodLabel = `${startLabel} – ${endLabel}`;
     } else if (view === 'monthly') {
         periodStart = indiaDateStart(selectedYear, selectedMonth, 1);
-        periodEnd = indiaDateStart(selectedMonth === 12 ? selectedYear + 1 : selectedYear, selectedMonth === 12 ? 1 : selectedMonth + 1, 1);
+        periodEnd = indiaDateStart(
+            selectedMonth === 12 ? selectedYear + 1 : selectedYear,
+            selectedMonth === 12 ? 1 : selectedMonth + 1,
+            1
+        );
         const daysInMonth = new Date(Date.UTC(selectedYear, selectedMonth, 0)).getUTCDate();
-        keys = Array.from({ length: daysInMonth }, (_, index) => `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(index + 1).padStart(2, '0')}`);
+        keys = Array.from(
+            { length: daysInMonth },
+            (_, index) =>
+                `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(index + 1).padStart(2, '0')}`
+        );
         format = '%Y-%m-%d';
-        periodLabel = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(periodStart);
+        periodLabel = new Intl.DateTimeFormat('en-IN', {
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'Asia/Kolkata',
+        }).format(periodStart);
     } else {
         periodStart = indiaDateStart(selectedYear, 1, 1);
         periodEnd = indiaDateStart(selectedYear + 1, 1, 1);
-        keys = Array.from({ length: 12 }, (_, index) => `${selectedYear}-${String(index + 1).padStart(2, '0')}`);
+        keys = Array.from(
+            { length: 12 },
+            (_, index) => `${selectedYear}-${String(index + 1).padStart(2, '0')}`
+        );
         format = '%Y-%m';
         periodLabel = String(selectedYear);
     }
@@ -167,8 +219,8 @@ const buildRevenueChartData = async ({ view, from, to, now = new Date() }) => {
             $match: {
                 status: 'SUCCESS',
                 method: 'RAZORPAY',
-                createdAt: { $gte: matchStart, $lt: matchEnd }
-            }
+                createdAt: { $gte: matchStart, $lt: matchEnd },
+            },
         },
         {
             $group: {
@@ -176,13 +228,13 @@ const buildRevenueChartData = async ({ view, from, to, now = new Date() }) => {
                     $dateToString: {
                         format,
                         date: '$createdAt',
-                        timezone: 'Asia/Kolkata'
-                    }
+                        timezone: 'Asia/Kolkata',
+                    },
                 },
                 amount: { $sum: '$amount' },
-                payments: { $sum: 1 }
-            }
-        }
+                payments: { $sum: 1 },
+            },
+        },
     ]);
     const amountByPeriod = new Map(groupedPayments.map((payment) => [payment._id, payment]));
     const points = keys.map((key) => {
@@ -194,7 +246,7 @@ const buildRevenueChartData = async ({ view, from, to, now = new Date() }) => {
         view,
         periodLabel,
         points,
-        hasPayments: points.some((point) => point.payments > 0)
+        hasPayments: points.some((point) => point.payments > 0),
     };
 };
 
@@ -205,7 +257,7 @@ const getAdminRevenueReport = async ({
     limit = 10,
     search = '',
     method = '',
-    chartView = 'monthly'
+    chartView = 'monthly',
 } = {}) => {
     const { filter: dateFilter, range } = buildDateFilter(from, to);
     const parsedPage = Number(page);
@@ -233,28 +285,43 @@ const getAdminRevenueReport = async ({
     const weekStart = new Date(todayStart.getTime() - daysSinceMonday * 24 * 60 * 60 * 1000);
     const monthStart = indiaDateStart(indiaNow.getUTCFullYear(), indiaNow.getUTCMonth() + 1, 1);
 
-    const [selectedTotals, todayTotals, weekTotals, monthTotals, bookingStatusCounts, refundTotals] = await Promise.all([
+    const [
+        selectedTotals,
+        todayTotals,
+        weekTotals,
+        monthTotals,
+        bookingStatusCounts,
+        refundTotals,
+    ] = await Promise.all([
         getPaymentTotals(dateFilter),
         getPaymentTotals({ status: 'SUCCESS', createdAt: { $gte: todayStart, $lt: todayEnd } }),
         getPaymentTotals({ status: 'SUCCESS', createdAt: { $gte: weekStart, $lt: todayEnd } }),
         getPaymentTotals({ status: 'SUCCESS', createdAt: { $gte: monthStart, $lt: todayEnd } }),
         Booking.aggregate([
             { $match: dateFilter },
-            { $group: { _id: '$status', count: { $sum: 1 } } }
+            { $group: { _id: '$status', count: { $sum: 1 } } },
         ]),
         WalletTransaction.aggregate([
             {
                 $match: {
                     ...dateFilter,
                     type: 'CREDIT',
-                    reason: 'BOOKING_REFUND'
-                }
+                    reason: 'BOOKING_REFUND',
+                },
             },
-            { $group: { _id: null, totalRefundedAmount: { $sum: '$amount' }, refunds: { $sum: 1 } } }
-        ])
+            {
+                $group: {
+                    _id: null,
+                    totalRefundedAmount: { $sum: '$amount' },
+                    refunds: { $sum: 1 },
+                },
+            },
+        ]),
     ]);
 
-    const statusCounts = Object.fromEntries(bookingStatusCounts.map(({ _id, count }) => [_id, count]));
+    const statusCounts = Object.fromEntries(
+        bookingStatusCounts.map(({ _id, count }) => [_id, count])
+    );
     const refundSummary = refundTotals[0] || { totalRefundedAmount: 0, refunds: 0 };
 
     const [dailyRevenue, chartData] = await Promise.all([
@@ -266,16 +333,16 @@ const getAdminRevenueReport = async ({
                         $dateToString: {
                             format: '%Y-%m-%d',
                             date: '$createdAt',
-                            timezone: 'Asia/Kolkata'
-                        }
+                            timezone: 'Asia/Kolkata',
+                        },
                     },
                     amount: { $sum: '$amount' },
-                    payments: { $sum: 1 }
-                }
+                    payments: { $sum: 1 },
+                },
             },
-            { $sort: { _id: 1 } }
+            { $sort: { _id: 1 } },
         ]),
-        buildRevenueChartData({ view: chartView, from, to, now })
+        buildRevenueChartData({ view: chartView, from, to, now }),
     ]);
 
     const paymentMatch = { ...dateFilter };
@@ -288,8 +355,8 @@ const getAdminRevenueReport = async ({
                 from: Booking.collection.name,
                 localField: 'bookingId',
                 foreignField: '_id',
-                as: 'booking'
-            }
+                as: 'booking',
+            },
         },
         { $unwind: { path: '$booking', preserveNullAndEmptyArrays: true } },
         {
@@ -297,20 +364,24 @@ const getAdminRevenueReport = async ({
                 from: User.collection.name,
                 localField: 'userId',
                 foreignField: '_id',
-                as: 'customer'
-            }
+                as: 'customer',
+            },
         },
         { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
-        ...(escapedSearch ? [{
-            $match: {
-                $or: [
-                    { 'booking.bookingToken': { $regex: escapedSearch, $options: 'i' } },
-                    { 'customer.name': { $regex: escapedSearch, $options: 'i' } },
-                    { 'customer.email': { $regex: escapedSearch, $options: 'i' } },
-                    { 'customer.phone': { $regex: escapedSearch, $options: 'i' } }
-                ]
-            }
-        }] : []),
+        ...(escapedSearch
+            ? [
+                  {
+                      $match: {
+                          $or: [
+                              { 'booking.bookingToken': { $regex: escapedSearch, $options: 'i' } },
+                              { 'customer.name': { $regex: escapedSearch, $options: 'i' } },
+                              { 'customer.email': { $regex: escapedSearch, $options: 'i' } },
+                              { 'customer.phone': { $regex: escapedSearch, $options: 'i' } },
+                          ],
+                      },
+                  },
+              ]
+            : []),
         {
             $facet: {
                 records: [
@@ -325,14 +396,21 @@ const getAdminRevenueReport = async ({
                             method: 1,
                             status: 1,
                             createdAt: 1,
-                            booking: { bookingId: '$booking._id', bookingToken: '$booking.bookingToken' },
-                            customer: { name: '$customer.name', email: '$customer.email', phone: '$customer.phone' }
-                        }
-                    }
+                            booking: {
+                                bookingId: '$booking._id',
+                                bookingToken: '$booking.bookingToken',
+                            },
+                            customer: {
+                                name: '$customer.name',
+                                email: '$customer.email',
+                                phone: '$customer.phone',
+                            },
+                        },
+                    },
                 ],
-                metadata: [{ $count: 'total' }]
-            }
-        }
+                metadata: [{ $count: 'total' }],
+            },
+        },
     ];
 
     const [transactionResult] = await Payment.aggregate(transactionPipeline);
@@ -356,7 +434,7 @@ const getAdminRevenueReport = async ({
             paymentRecords: selectedTotals.paymentRecords,
             todayRevenue: todayTotals.totalRevenue,
             thisWeekRevenue: weekTotals.totalRevenue,
-            thisMonthRevenue: monthTotals.totalRevenue
+            thisMonthRevenue: monthTotals.totalRevenue,
         },
         dailyRevenue,
         chartData,
@@ -365,23 +443,26 @@ const getAdminRevenueReport = async ({
             page: parsedPage,
             limit: parsedLimit,
             total: totalTransactions,
-            totalPages
-        }
+            totalPages,
+        },
     };
 };
 
 const getIndiaDayRange = (date = new Date()) => {
     const indiaOffset = 330 * 60 * 1000;
     const indiaDate = new Date(date.getTime() + indiaOffset);
-    const start = Date.UTC(indiaDate.getUTCFullYear(), indiaDate.getUTCMonth(), indiaDate.getUTCDate()) - indiaOffset;
+    const start =
+        Date.UTC(indiaDate.getUTCFullYear(), indiaDate.getUTCMonth(), indiaDate.getUTCDate()) -
+        indiaOffset;
     return { start: new Date(start), end: new Date(start + 24 * 60 * 60 * 1000) };
 };
 
-const formatCurrency = (amount) => new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 2
-}).format(amount);
+const formatCurrency = (amount) =>
+    new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 2,
+    }).format(amount);
 
 const getAdminDashboardData = async () => {
     const { start, end } = getIndiaDayRange();
@@ -389,11 +470,18 @@ const getAdminDashboardData = async () => {
         .populate('userId', 'name')
         .populate('walkInCustomerId', 'name')
         .populate('serviceId', 'name')
-            .populate('serviceIds', 'name')
+        .populate('serviceIds', 'name')
         .sort({ appointmentStart: 1 });
     const [todayPayments] = await Payment.aggregate([
         { $match: { createdAt: { $gte: start, $lt: end }, status: 'SUCCESS' } },
-        { $group: { _id: null, total: { $sum: '$amount' }, razorpay: { $sum: { $cond: [{ $eq: ['$method', 'RAZORPAY'] }, '$amount', 0] } }, wallet: { $sum: { $cond: [{ $eq: ['$method', 'WALLET'] }, '$amount', 0] } } } }
+        {
+            $group: {
+                _id: null,
+                total: { $sum: '$amount' },
+                razorpay: { $sum: { $cond: [{ $eq: ['$method', 'RAZORPAY'] }, '$amount', 0] } },
+                wallet: { $sum: { $cond: [{ $eq: ['$method', 'WALLET'] }, '$amount', 0] } },
+            },
+        },
     ]);
 
     const completedToday = bookings.filter((booking) => booking.status === 'COMPLETED');
@@ -405,7 +493,7 @@ const getAdminDashboardData = async () => {
             hour: 'numeric',
             minute: '2-digit',
             hour12: true,
-            timeZone: 'Asia/Kolkata'
+            timeZone: 'Asia/Kolkata',
         });
         const [appointmentTime, period] = time.split(' ');
 
@@ -413,12 +501,13 @@ const getAdminDashboardData = async () => {
             bookingId: booking._id,
             time: appointmentTime,
             period,
-            customer: booking.userId?.name || booking.walkInCustomerId?.name || 'Customer unavailable',
+            customer:
+                booking.userId?.name || booking.walkInCustomerId?.name || 'Customer unavailable',
             service: booking.serviceIds?.length
                 ? booking.serviceIds.map((service) => service.name).join(', ')
                 : booking.serviceId?.name || 'Service unavailable',
             amount: formatCurrency(Number(booking.servicePrice) || 0),
-            status: booking.status
+            status: booking.status,
         };
     });
 
@@ -430,69 +519,77 @@ const getAdminDashboardData = async () => {
         pendingBookings: bookings.filter((booking) => booking.status === 'PENDING').length,
         completedBookings: completedToday.length,
         cancelledBookings: cancelledToday.length,
-        appointments
+        appointments,
     };
 };
 
-
 const getAdminCalendarBookings = async (month) => {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month || ''))) {
-        const error=new Error("choose a valid calender Month");
+        const error = new Error('choose a valid calender Month');
         error.statusCode = 400;
-        throw error
+        throw error;
     }
 
-    const [year,monthNumber]= month.split('-').map(Number);
-    const indiaOffset = 330*60*1000;
-    const start = new Date(Date.UTC(year,monthNumber -1,1)-indiaOffset);
-    const end = new Date(Date.UTC(year,monthNumber,1)-indiaOffset);
-
+    const [year, monthNumber] = month.split('-').map(Number);
+    const indiaOffset = 330 * 60 * 1000;
+    const start = new Date(Date.UTC(year, monthNumber - 1, 1) - indiaOffset);
+    const end = new Date(Date.UTC(year, monthNumber, 1) - indiaOffset);
 
     const shopRules = await ShopRules.findOne().lean();
-    const bookings = await Booking.find({appointmentStart: { $gte: start, $lt: end }})
-        .populate('userId','name email phone')
+    const bookings = await Booking.find({ appointmentStart: { $gte: start, $lt: end } })
+        .populate('userId', 'name email phone')
         .populate('walkInCustomerId', 'name phone')
         .populate('serviceId', 'name')
         .populate('serviceIds', 'name')
         .populate('barberId', 'name')
-        .sort({ appointmentStart: 1 }).lean()
-    const closures = await ShopAvailability.find({ date: { $gte: start, $lt: end }, isActive: true })
-        .sort({ date: 1, startTime: 1 }).lean();
-    const barberBlocks = await BarberUnavailability.find({ startTime: { $lt: end }, endTime: { $gt: start } })
-        .populate('barberId', 'name').sort({ startTime: 1 }).lean();
+        .sort({ appointmentStart: 1 })
+        .lean();
+    const closures = await ShopAvailability.find({
+        date: { $gte: start, $lt: end },
+        isActive: true,
+    })
+        .sort({ date: 1, startTime: 1 })
+        .lean();
+    const barberBlocks = await BarberUnavailability.find({
+        startTime: { $lt: end },
+        endTime: { $gt: start },
+    })
+        .populate('barberId', 'name')
+        .sort({ startTime: 1 })
+        .lean();
 
+    const indiaDate = (date) =>
+        new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kolkata',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        }).format(date);
 
-    const indiaDate = (date) => new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Kolkata',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-    }).format(date);
-
-    const indiaTime = (date) => new Intl.DateTimeFormat('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true
-    }).format(date);
+    const indiaTime = (date) =>
+        new Intl.DateTimeFormat('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+        }).format(date);
 
     const indiaTimeMinutes = (date) => {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Kolkata',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23'
-    }).formatToParts(date);
+        const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Kolkata',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+        }).formatToParts(date);
 
-    const hour = Number(parts.find(part => part.type === 'hour').value);
-    const minute = Number(parts.find(part => part.type === 'minute').value);
+        const hour = Number(parts.find((part) => part.type === 'hour').value);
+        const minute = Number(parts.find((part) => part.type === 'minute').value);
 
-    return hour * 60 + minute;
-  };
+        return hour * 60 + minute;
+    };
 
-
-    const calendarBookings = bookings.map((booking)=>({
-        id:String(booking._id),
+    const calendarBookings = bookings.map((booking) => ({
+        id: String(booking._id),
         token: booking.bookingToken || 'Booking',
         date: indiaDate(booking.appointmentStart),
         startTime: indiaTime(booking.appointmentStart),
@@ -501,9 +598,19 @@ const getAdminCalendarBookings = async (month) => {
         endMinutes: indiaTimeMinutes(booking.appointmentEnd),
         customer: booking.userId?.name || booking.walkInCustomerId?.name || 'Customer unavailable',
         phone: booking.userId?.phone || booking.walkInCustomerId?.phone || '',
-        service: booking.serviceSnapshots?.length ? booking.serviceSnapshots.map((service) => service.name).filter(Boolean).join(', ') : booking.serviceIds?.length ? booking.serviceIds.map((service) => service.name).filter(Boolean).join(', ') : booking.serviceId?.name || 'Service unavailable',
+        service: booking.serviceSnapshots?.length
+            ? booking.serviceSnapshots
+                  .map((service) => service.name)
+                  .filter(Boolean)
+                  .join(', ')
+            : booking.serviceIds?.length
+              ? booking.serviceIds
+                    .map((service) => service.name)
+                    .filter(Boolean)
+                    .join(', ')
+              : booking.serviceId?.name || 'Service unavailable',
         barber: booking.barberId?.name || 'Barber unavailable',
-        status: booking.status || 'UNKNOWN'
+        status: booking.status || 'UNKNOWN',
     }));
     const calendarClosures = closures.map((closure) => ({
         id: String(closure._id),
@@ -513,7 +620,7 @@ const getAdminCalendarBookings = async (month) => {
         startMinutes: closure.startTime ? indiaTimeMinutes(closure.startTime) : null,
         endTime: closure.endTime ? indiaTime(closure.endTime) : null,
         endMinutes: closure.endTime ? indiaTimeMinutes(closure.endTime) : null,
-        reason: closure.reason || ''
+        reason: closure.reason || '',
     }));
     const calendarUnavailabilities = barberBlocks.flatMap((block) => {
         const blockEnd = new Date(Math.min(block.endTime.getTime(), end.getTime()));
@@ -522,7 +629,9 @@ const getAdminCalendarBookings = async (month) => {
         while (segmentStart < blockEnd) {
             const date = indiaDate(segmentStart);
             const [segmentYear, segmentMonth, segmentDay] = date.split('-').map(Number);
-            const nextDate = new Date(Date.UTC(segmentYear, segmentMonth - 1, segmentDay + 1) - indiaOffset);
+            const nextDate = new Date(
+                Date.UTC(segmentYear, segmentMonth - 1, segmentDay + 1) - indiaOffset
+            );
             const segmentEnd = new Date(Math.min(blockEnd.getTime(), nextDate.getTime()));
             segments.push({
                 id: `${String(block._id)}:${date}`,
@@ -532,7 +641,7 @@ const getAdminCalendarBookings = async (month) => {
                 endTime: indiaTime(segmentEnd),
                 endMinutes: indiaTimeMinutes(segmentEnd),
                 barber: block.barberId?.name || 'Barber unavailable',
-                reason: block.reason || ''
+                reason: block.reason || '',
             });
             segmentStart = segmentEnd;
         }
@@ -540,14 +649,16 @@ const getAdminCalendarBookings = async (month) => {
     });
 
     return {
-            bookings: calendarBookings,
-            closures: calendarClosures,
-            unavailabilities: calendarUnavailabilities,
-            shopRules: shopRules ? {
-            openingTime: shopRules.openingTime,
-            closingTime: shopRules.closingTime,
-            weeklyOff: shopRules.weeklyOff
-        } : null
+        bookings: calendarBookings,
+        closures: calendarClosures,
+        unavailabilities: calendarUnavailabilities,
+        shopRules: shopRules
+            ? {
+                  openingTime: shopRules.openingTime,
+                  closingTime: shopRules.closingTime,
+                  weeklyOff: shopRules.weeklyOff,
+              }
+            : null,
     };
-}
+};
 export { getAdminDashboardData, getAdminCalendarBookings, getAdminRevenueReport };

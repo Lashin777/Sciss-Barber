@@ -1,9 +1,8 @@
-
 const notFoundMiddleware = (req, res) => {
     if (req.originalUrl.startsWith('/api/')) {
         return res.status(404).json({
             success: false,
-            message: 'API route not found'
+            message: 'API route not found',
         });
     }
 

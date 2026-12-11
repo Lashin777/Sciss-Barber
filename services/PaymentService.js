@@ -1,24 +1,25 @@
-import razorpay from "../config/razorpay.js";
-import Booking from "../models/bookingModel.js";
-import Payment from "../models/PaymentModel.js";
+import razorpay from '../config/razorpay.js';
+import Booking from '../models/bookingModel.js';
+import Payment from '../models/PaymentModel.js';
 import { debitWalletService } from './WalletService.js';
-import crypto from "node:crypto";
-import AppError from "../utils/AppError.js";
-import mongoose from "mongoose";
+import crypto from 'node:crypto';
+import AppError from '../utils/AppError.js';
+import mongoose from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import {
     RAZORPAY_ORDER_RESERVATION_TIMEOUT_MS,
     RAZORPAY_ORDER_RESERVATION_RENEWAL_INTERVAL_MS,
-    RAZORPAY_ORDER_RESERVATION_MAX_RENEWAL_DURATION_MS
+    RAZORPAY_ORDER_RESERVATION_MAX_RENEWAL_DURATION_MS,
 } from '../config/paymentReservation.js';
 import { getBookingPaymentDeadline } from '../utils/bookingPaymentDeadline.js';
 
-const releasePaymentCreationReservation = async (paymentId, creationToken) => Payment.updateOne(
-    { _id: paymentId, status: 'CREATING', creationToken },
-    {
-        $set: { creationToken: null, creationStartedAt: new Date(0) }
-    }
-);
+const releasePaymentCreationReservation = async (paymentId, creationToken) =>
+    Payment.updateOne(
+        { _id: paymentId, status: 'CREATING', creationToken },
+        {
+            $set: { creationToken: null, creationStartedAt: new Date(0) },
+        }
+    );
 
 const releaseReservationAndPreserveError = async (paymentId, creationToken, originalError) => {
     try {
@@ -36,11 +37,16 @@ const buildCheckoutResponse = (order) => ({
     orderId: order.id,
     amount: order.amount,
     currency: order.currency,
-    keyId: process.env.RAZORPAY_KEY_ID
+    keyId: process.env.RAZORPAY_KEY_ID,
 });
 
 const validateRazorpayOrder = (order, receipt, amountInPaise) => {
-    if (!hasRazorpayOrderId(order?.id) || order.receipt !== receipt || order.amount !== amountInPaise || order.currency !== 'INR') {
+    if (
+        !hasRazorpayOrderId(order?.id) ||
+        order.receipt !== receipt ||
+        order.amount !== amountInPaise ||
+        order.currency !== 'INR'
+    ) {
         throw new AppError('Razorpay order does not match this booking', 409);
     }
     return order;
@@ -58,9 +64,18 @@ const findOrderByReceipt = async (receipt, amountInPaise) => {
 const reconcilePaidRazorpayOrder = async (order, userId) => {
     const orderPayments = await razorpay.orders.fetchPayments(order.id);
     const capturedPayment = orderPayments?.items?.find((payment) => payment.status === 'captured');
-    if (!capturedPayment) throw new AppError('Razorpay reports this order paid, but its captured payment could not be retrieved', 502);
+    if (!capturedPayment)
+        throw new AppError(
+            'Razorpay reports this order paid, but its captured payment could not be retrieved',
+            502
+        );
     const providerPayment = await razorpay.payments.fetch(capturedPayment.id);
-    await settleCapturedRazorpayPayment({ orderId: order.id, paymentId: capturedPayment.id, razorpayPayment: providerPayment, userId });
+    await settleCapturedRazorpayPayment({
+        orderId: order.id,
+        paymentId: capturedPayment.id,
+        razorpayPayment: providerPayment,
+        userId,
+    });
 };
 
 const claimPaymentCreationReservation = async ({ booking, userId, amount, receipt }) => {
@@ -77,7 +92,11 @@ const claimPaymentCreationReservation = async ({ booking, userId, amount, receip
             throw new AppError('This booking has already been paid', 409);
         }
         if (existing?.status === 'PENDING' && hasRazorpayOrderId(existing.razorpayOrderId)) {
-            if (existing.method !== 'RAZORPAY' || Math.round(Number(existing.amount) * 100) !== Math.round(amount * 100) || existing.currency !== 'INR') {
+            if (
+                existing.method !== 'RAZORPAY' ||
+                Math.round(Number(existing.amount) * 100) !== Math.round(amount * 100) ||
+                existing.currency !== 'INR'
+            ) {
                 throw new AppError('Existing payment does not match this booking', 409);
             }
             let providerOrder;
@@ -85,13 +104,34 @@ const claimPaymentCreationReservation = async ({ booking, userId, amount, receip
                 providerOrder = await razorpay.orders.fetch(existing.razorpayOrderId);
             } catch {
                 const recoveredOrder = await findOrderByReceipt(receipt, Math.round(amount * 100));
-                if (recoveredOrder) return { kind: 'ready', order: recoveredOrder, reservation: existing };
+                if (recoveredOrder)
+                    return { kind: 'ready', order: recoveredOrder, reservation: existing };
                 const stalePending = await Payment.findOneAndUpdate(
-                    { _id: existing._id, bookingId: booking._id, userId, status: 'PENDING', razorpayOrderId: existing.razorpayOrderId },
-                    { $set: { status: 'CREATING', creationToken, creationStartedAt: now, razorpayPaymentId: null, razorpaySignature: null } },
-                    { new: true, runValidators: true }
+                    {
+                        _id: existing._id,
+                        bookingId: booking._id,
+                        userId,
+                        status: 'PENDING',
+                        razorpayOrderId: existing.razorpayOrderId,
+                    },
+                    {
+                        $set: {
+                            status: 'CREATING',
+                            creationToken,
+                            creationStartedAt: now,
+                            razorpayPaymentId: null,
+                            razorpaySignature: null,
+                        },
+                    },
+                    { returnDocument: 'after', runValidators: true }
                 );
-                if (stalePending) return { kind: 'claimed', reservation: stalePending, creationToken, recoverByReceipt: true };
+                if (stalePending)
+                    return {
+                        kind: 'claimed',
+                        reservation: stalePending,
+                        creationToken,
+                        recoverByReceipt: true,
+                    };
                 continue;
             }
             const order = validateRazorpayOrder(providerOrder, receipt, Math.round(amount * 100));
@@ -101,10 +141,18 @@ const claimPaymentCreationReservation = async ({ booking, userId, amount, receip
         let filter;
         if (!existing) {
             try {
-                const [reservation] = await Payment.create([{
-                    bookingId: booking._id, userId, method: 'RAZORPAY', status: 'CREATING',
-                    creationToken, creationStartedAt: now, amount, currency: 'INR'
-                }]);
+                const [reservation] = await Payment.create([
+                    {
+                        bookingId: booking._id,
+                        userId,
+                        method: 'RAZORPAY',
+                        status: 'CREATING',
+                        creationToken,
+                        creationStartedAt: now,
+                        amount,
+                        currency: 'INR',
+                    },
+                ]);
                 return { kind: 'claimed', reservation, creationToken, recoverByReceipt: false };
             } catch (error) {
                 if (error.code === 11000 && error.keyPattern?.bookingId) continue;
@@ -117,43 +165,77 @@ const claimPaymentCreationReservation = async ({ booking, userId, amount, receip
         } else if (existing.status === 'CREATING') {
             const leaseStartedAt = existing.creationStartedAt?.getTime?.() || 0;
             if (leaseStartedAt > staleBefore.getTime()) {
-                throw new AppError('Payment order is still being created. Please retry shortly.', 409);
+                throw new AppError(
+                    'Payment order is still being created. Please retry shortly.',
+                    409
+                );
             }
             filter = {
-                _id: existing._id, bookingId: booking._id, userId, status: 'CREATING',
+                _id: existing._id,
+                bookingId: booking._id,
+                userId,
+                status: 'CREATING',
                 $or: [
                     { creationStartedAt: { $lte: staleBefore } },
                     { creationStartedAt: null },
-                    { creationStartedAt: { $exists: false } }
-                ]
+                    { creationStartedAt: { $exists: false } },
+                ],
             };
         } else if (existing.status === 'PENDING' && !hasRazorpayOrderId(existing.razorpayOrderId)) {
-            filter = { _id: existing._id, bookingId: booking._id, userId, status: 'PENDING', $or: [{ razorpayOrderId: null }, { razorpayOrderId: { $exists: false } }] };
+            filter = {
+                _id: existing._id,
+                bookingId: booking._id,
+                userId,
+                status: 'PENDING',
+                $or: [{ razorpayOrderId: null }, { razorpayOrderId: { $exists: false } }],
+            };
         } else {
-            throw new AppError('This booking already has a payment that must be resolved first', 409);
+            throw new AppError(
+                'This booking already has a payment that must be resolved first',
+                409
+            );
         }
 
-        const reservation = await Payment.findOneAndUpdate(filter, {
-            $set: {
-                method: 'RAZORPAY', status: 'CREATING', creationToken, creationStartedAt: now,
-                amount, currency: 'INR', razorpayPaymentId: null, razorpaySignature: null
-            }
-        }, { new: true, runValidators: true });
+        const reservation = await Payment.findOneAndUpdate(
+            filter,
+            {
+                $set: {
+                    method: 'RAZORPAY',
+                    status: 'CREATING',
+                    creationToken,
+                    creationStartedAt: now,
+                    amount,
+                    currency: 'INR',
+                    razorpayPaymentId: null,
+                    razorpaySignature: null,
+                },
+            },
+            { returnDocument: 'after', runValidators: true }
+        );
         if (reservation) {
             return {
-                kind: 'claimed', reservation, creationToken,
+                kind: 'claimed',
+                reservation,
+                creationToken,
                 recoverByReceipt: true,
-                existingOrderId: existing.razorpayOrderId
+                existingOrderId: existing.razorpayOrderId,
             };
         }
     }
 
     const current = await Payment.findOne({ bookingId: booking._id, userId });
     if (current?.status === 'PENDING' && hasRazorpayOrderId(current.razorpayOrderId)) {
-        const order = validateRazorpayOrder(await razorpay.orders.fetch(current.razorpayOrderId), receipt, Math.round(amount * 100));
+        const order = validateRazorpayOrder(
+            await razorpay.orders.fetch(current.razorpayOrderId),
+            receipt,
+            Math.round(amount * 100)
+        );
         return { kind: 'ready', order, reservation: current };
     }
-    throw new AppError('Payment order is being created by another request. Please retry shortly.', 409);
+    throw new AppError(
+        'Payment order is being created by another request. Please retry shortly.',
+        409
+    );
 };
 
 const startReservationLeaseRenewal = (paymentId, creationToken) => {
@@ -194,13 +276,16 @@ const startReservationLeaseRenewal = (paymentId, creationToken) => {
     };
 };
 
-
 // Worked by Codex: create payment from the booking's persisted combined total and advance amount.
 const createPaymentOrderService = async (bookingId, requestedServiceIds, userId) => {
-    const booking = await Booking.findOne({ _id: bookingId, userId, status: { $in: ['PENDING', 'FAILED'] } });
+    const booking = await Booking.findOne({
+        _id: bookingId,
+        userId,
+        status: { $in: ['PENDING', 'FAILED'] },
+    });
 
     if (!booking) {
-        throw new AppError("Pending booking not found", 404);
+        throw new AppError('Pending booking not found', 404);
     }
     const paymentDeadline = getBookingPaymentDeadline(booking);
     if (!paymentDeadline || paymentDeadline <= new Date()) {
@@ -211,7 +296,14 @@ const createPaymentOrderService = async (bookingId, requestedServiceIds, userId)
         ? booking.serviceIds.map((id) => String(id))
         : [String(booking.serviceId)];
     if (requestedServiceIds) {
-        const requestedIds = [...new Set((Array.isArray(requestedServiceIds) ? requestedServiceIds : [requestedServiceIds]).map(String))].sort();
+        const requestedIds = [
+            ...new Set(
+                (Array.isArray(requestedServiceIds)
+                    ? requestedServiceIds
+                    : [requestedServiceIds]
+                ).map(String)
+            ),
+        ].sort();
         if (JSON.stringify(requestedIds) !== JSON.stringify([...bookingServiceIds].sort())) {
             throw new AppError('Selected services do not match this booking', 400);
         }
@@ -227,12 +319,17 @@ const createPaymentOrderService = async (bookingId, requestedServiceIds, userId)
         advanceAmount <= 0 ||
         advanceAmount > totalPrice
     ) {
-        throw new AppError("Invalid booking payment configuration", 400);
+        throw new AppError('Invalid booking payment configuration', 400);
     }
 
     const amountInPaise = Math.round(advanceAmount * 100);
     const receipt = getBookingReceipt(booking._id);
-    const reservationClaim = await claimPaymentCreationReservation({ booking, userId, amount: advanceAmount, receipt });
+    const reservationClaim = await claimPaymentCreationReservation({
+        booking,
+        userId,
+        amount: advanceAmount,
+        receipt,
+    });
     if (reservationClaim.kind === 'ready') {
         if (reservationClaim.order.status === 'paid') {
             await reconcilePaidRazorpayOrder(reservationClaim.order, userId);
@@ -248,16 +345,24 @@ const createPaymentOrderService = async (bookingId, requestedServiceIds, userId)
     let reservationRenewalError;
     try {
         if (existingOrderId) {
-            order = validateRazorpayOrder(await razorpay.orders.fetch(existingOrderId), receipt, amountInPaise);
+            order = validateRazorpayOrder(
+                await razorpay.orders.fetch(existingOrderId),
+                receipt,
+                amountInPaise
+            );
         } else if (recoverByReceipt) {
             order = await findOrderByReceipt(receipt, amountInPaise);
         }
         if (!order) {
-            order = validateRazorpayOrder(await razorpay.orders.create({
-                amount: amountInPaise,
-                currency: 'INR',
-                receipt
-            }), receipt, amountInPaise);
+            order = validateRazorpayOrder(
+                await razorpay.orders.create({
+                    amount: amountInPaise,
+                    currency: 'INR',
+                    receipt,
+                }),
+                receipt,
+                amountInPaise
+            );
         }
     } catch (error) {
         orderCreationError = error;
@@ -265,7 +370,10 @@ const createPaymentOrderService = async (bookingId, requestedServiceIds, userId)
             order = await findOrderByReceipt(receipt, amountInPaise);
             if (order) orderCreationError = null;
         } catch (recoveryError) {
-            console.error('Unable to recover a Razorpay order by its booking receipt', recoveryError);
+            console.error(
+                'Unable to recover a Razorpay order by its booking receipt',
+                recoveryError
+            );
         }
     }
     try {
@@ -275,7 +383,11 @@ const createPaymentOrderService = async (bookingId, requestedServiceIds, userId)
     }
     if (orderCreationError || reservationRenewalError) {
         const originalError = orderCreationError || reservationRenewalError;
-        if (orderCreationError && reservationRenewalError) console.error('Razorpay reservation renewal also failed during order creation failure', reservationRenewalError);
+        if (orderCreationError && reservationRenewalError)
+            console.error(
+                'Razorpay reservation renewal also failed during order creation failure',
+                reservationRenewalError
+            );
         await releaseReservationAndPreserveError(reservation._id, creationToken, originalError);
         throw originalError;
     }
@@ -294,24 +406,46 @@ const createPaymentOrderService = async (bookingId, requestedServiceIds, userId)
         finalizationSession = await mongoose.startSession();
         await finalizationSession.withTransaction(async () => {
             const finalizedPayment = await Payment.findOneAndUpdate(
-                { _id: reservation._id, bookingId: booking._id, userId, method: 'RAZORPAY', status: 'CREATING', creationToken, razorpayOrderId: order.id },
+                {
+                    _id: reservation._id,
+                    bookingId: booking._id,
+                    userId,
+                    method: 'RAZORPAY',
+                    status: 'CREATING',
+                    creationToken,
+                    razorpayOrderId: order.id,
+                },
                 { $set: { status: 'PENDING', creationToken: null, creationStartedAt: null } },
-                { new: true, session: finalizationSession, runValidators: true }
+                { returnDocument: 'after', session: finalizationSession, runValidators: true }
             );
-            if (!finalizedPayment) throw new AppError('The payment reservation expired or was replaced. Please retry.', 409);
-            const currentBooking = await Booking.findOne({ _id: booking._id, userId }).session(finalizationSession);
-            if (!currentBooking) throw new AppError('Booking no longer belongs to this customer', 404);
+            if (!finalizedPayment)
+                throw new AppError(
+                    'The payment reservation expired or was replaced. Please retry.',
+                    409
+                );
+            const currentBooking = await Booking.findOne({ _id: booking._id, userId }).session(
+                finalizationSession
+            );
+            if (!currentBooking)
+                throw new AppError('Booking no longer belongs to this customer', 404);
             const currentPaymentDeadline = getBookingPaymentDeadline(currentBooking);
             if (!currentPaymentDeadline || currentPaymentDeadline <= new Date()) {
-                throw new AppError('The five-minute payment window for this booking has expired', 410);
+                throw new AppError(
+                    'The five-minute payment window for this booking has expired',
+                    410
+                );
             }
             if (currentBooking.status === 'FAILED') {
                 const restoredBooking = await Booking.findOneAndUpdate(
                     { _id: currentBooking._id, userId, status: 'FAILED' },
                     { $set: { status: 'PENDING' } },
-                    { new: true, session: finalizationSession, runValidators: true }
+                    { returnDocument: 'after', session: finalizationSession, runValidators: true }
                 );
-                if (!restoredBooking) throw new AppError('Booking status changed while payment was being finalized', 409);
+                if (!restoredBooking)
+                    throw new AppError(
+                        'Booking status changed while payment was being finalized',
+                        409
+                    );
             } else if (currentBooking.status !== 'PENDING') {
                 throw new AppError('Booking is no longer eligible for payment', 409);
             }
@@ -321,9 +455,14 @@ const createPaymentOrderService = async (bookingId, requestedServiceIds, userId)
         await Payment.updateOne(
             { _id: reservation._id, status: 'CREATING', creationToken, razorpayOrderId: order.id },
             { $set: { creationToken: null, creationStartedAt: new Date(0) } }
-        ).catch((cleanupError) => console.error('Unable to expire failed Razorpay finalization reservation', cleanupError));
+        ).catch((cleanupError) =>
+            console.error('Unable to expire failed Razorpay finalization reservation', cleanupError)
+        );
         if (error.code === 11000) {
-            const conflict = new AppError('Razorpay order conflicts with an existing payment record', 409);
+            const conflict = new AppError(
+                'Razorpay order conflicts with an existing payment record',
+                409
+            );
             conflict.cause = error;
             finalizationError = conflict;
             throw conflict;
@@ -336,7 +475,10 @@ const createPaymentOrderService = async (bookingId, requestedServiceIds, userId)
             } catch (cleanupError) {
                 if (finalizationError) {
                     finalizationError.sessionCleanupError = cleanupError;
-                    console.error('Unable to close failed Razorpay finalization session', cleanupError);
+                    console.error(
+                        'Unable to close failed Razorpay finalization session',
+                        cleanupError
+                    );
                 } else {
                     throw cleanupError;
                 }
@@ -351,7 +493,6 @@ const createPaymentOrderService = async (bookingId, requestedServiceIds, userId)
     return buildCheckoutResponse(order);
 };
 
-
 const payWithWalletService = async (bookingId, userId) => {
     const session = await mongoose.startSession();
     let result;
@@ -361,7 +502,7 @@ const payWithWalletService = async (bookingId, userId) => {
             const booking = await Booking.findOne({
                 _id: bookingId,
                 userId,
-                status: { $in: ['PENDING', 'FAILED'] }
+                status: { $in: ['PENDING', 'FAILED'] },
             }).session(session);
 
             if (!booking) {
@@ -370,7 +511,10 @@ const payWithWalletService = async (bookingId, userId) => {
 
             const paymentDeadline = getBookingPaymentDeadline(booking);
             if (!paymentDeadline || paymentDeadline <= new Date()) {
-                throw new AppError('The five-minute payment window for this booking has expired', 410);
+                throw new AppError(
+                    'The five-minute payment window for this booking has expired',
+                    410
+                );
             }
 
             const amount = Number(booking.advanceAmount);
@@ -388,7 +532,7 @@ const payWithWalletService = async (bookingId, userId) => {
 
             const existingPayment = await Payment.findOne({
                 bookingId,
-                userId
+                userId,
             }).session(session);
 
             if (existingPayment?.status === 'SUCCESS') {
@@ -396,7 +540,10 @@ const payWithWalletService = async (bookingId, userId) => {
             }
 
             if (existingPayment?.status === 'CREATING') {
-                throw new AppError('A Razorpay order is currently being created for this booking', 409);
+                throw new AppError(
+                    'A Razorpay order is currently being created for this booking',
+                    409
+                );
             }
 
             if (existingPayment?.status === 'PENDING') {
@@ -416,7 +563,10 @@ const payWithWalletService = async (bookingId, userId) => {
 
             const finalPaymentDeadline = getBookingPaymentDeadline(booking);
             if (!finalPaymentDeadline || finalPaymentDeadline <= new Date()) {
-                throw new AppError('The five-minute payment window for this booking has expired', 410);
+                throw new AppError(
+                    'The five-minute payment window for this booking has expired',
+                    410
+                );
             }
 
             let payment;
@@ -427,7 +577,7 @@ const payWithWalletService = async (bookingId, userId) => {
                         _id: existingPayment._id,
                         bookingId: booking._id,
                         userId,
-                        status: 'FAILED'
+                        status: 'FAILED',
                     },
                     {
                         $set: {
@@ -438,24 +588,32 @@ const payWithWalletService = async (bookingId, userId) => {
                             currency: 'INR',
                             status: 'SUCCESS',
                             creationToken: null,
-                            creationStartedAt: null
+                            creationStartedAt: null,
                         },
-                        $unset: { razorpayOrderId: 1 }
+                        $unset: { razorpayOrderId: 1 },
                     },
-                    { new: true, session, runValidators: true }
+                    { returnDocument: 'after', session, runValidators: true }
                 );
                 if (!payment) {
-                    throw new AppError('Payment changed while wallet payment was being processed', 409);
+                    throw new AppError(
+                        'Payment changed while wallet payment was being processed',
+                        409
+                    );
                 }
             } else {
-                const createdPayments = await Payment.create([{
-                    bookingId: booking._id,
-                    userId,
-                    method: 'WALLET',
-                    amount,
-                    currency: 'INR',
-                    status: 'SUCCESS'
-                }], { session });
+                const createdPayments = await Payment.create(
+                    [
+                        {
+                            bookingId: booking._id,
+                            userId,
+                            method: 'WALLET',
+                            amount,
+                            currency: 'INR',
+                            status: 'SUCCESS',
+                        },
+                    ],
+                    { session }
+                );
 
                 payment = createdPayments[0];
             }
@@ -466,7 +624,7 @@ const payWithWalletService = async (bookingId, userId) => {
             result = {
                 booking,
                 payment,
-                transaction
+                transaction,
             };
         });
 
@@ -481,28 +639,29 @@ const payWithWalletService = async (bookingId, userId) => {
     }
 };
 
-
-
 const markPaymentFailedService = async (orderId, paymentId, userId) => {
-    if (typeof paymentId !== 'string' || !paymentId) throw new AppError('Payment failure could not be verified', 400);
+    if (typeof paymentId !== 'string' || !paymentId)
+        throw new AppError('Payment failure could not be verified', 400);
     const payment = await Payment.findOne({
         razorpayOrderId: orderId,
         userId,
-        status: 'PENDING'
+        status: 'PENDING',
     });
 
     if (!payment) {
-        const previouslyFailed = await Payment.findOne({ razorpayOrderId: orderId, userId, razorpayPaymentId: paymentId, status: 'FAILED' });
+        const previouslyFailed = await Payment.findOne({
+            razorpayOrderId: orderId,
+            userId,
+            razorpayPaymentId: paymentId,
+            status: 'FAILED',
+        });
         if (previouslyFailed) return previouslyFailed;
         throw new AppError('Pending payment record not found', 404);
     }
 
     const razorpayPayment = await razorpay.payments.fetch(paymentId);
 
-    if (
-        razorpayPayment.order_id !== orderId ||
-        razorpayPayment.status !== 'failed'
-    ) {
+    if (razorpayPayment.order_id !== orderId || razorpayPayment.status !== 'failed') {
         throw new AppError('Payment failure could not be verified', 400);
     }
 
@@ -513,7 +672,7 @@ const markPaymentFailedService = async (orderId, paymentId, userId) => {
             const currentPayment = await Payment.findOne({
                 _id: payment._id,
                 userId,
-                status: 'PENDING'
+                status: 'PENDING',
             }).session(session);
 
             if (!currentPayment) {
@@ -523,7 +682,7 @@ const markPaymentFailedService = async (orderId, paymentId, userId) => {
             const booking = await Booking.findOne({
                 _id: currentPayment.bookingId,
                 userId,
-                status: 'PENDING'
+                status: 'PENDING',
             }).session(session);
 
             if (!booking) {
@@ -545,7 +704,13 @@ const markPaymentFailedService = async (orderId, paymentId, userId) => {
     }
 };
 
-const settleCapturedRazorpayPayment = async ({ orderId, paymentId, signature = null, razorpayPayment, userId = null }) => {
+const settleCapturedRazorpayPayment = async ({
+    orderId,
+    paymentId,
+    signature = null,
+    razorpayPayment,
+    userId = null,
+}) => {
     if (
         !hasRazorpayOrderId(orderId) ||
         typeof paymentId !== 'string' ||
@@ -585,7 +750,8 @@ const settleCapturedRazorpayPayment = async ({ orderId, paymentId, signature = n
         if (!booking) throw new AppError('Booking not found for verified payment', 404);
         return { booking, payment: ownedPayment };
     }
-    if (!['CREATING', 'PENDING', 'FAILED'].includes(ownedPayment.status)) throw new AppError('Payment is no longer pending', 409);
+    if (!['CREATING', 'PENDING', 'FAILED'].includes(ownedPayment.status))
+        throw new AppError('Payment is no longer pending', 409);
 
     const session = await mongoose.startSession();
     let settledBooking;
@@ -597,7 +763,7 @@ const settleCapturedRazorpayPayment = async ({ orderId, paymentId, signature = n
                 _id: ownedPayment._id,
                 userId: ownerId,
                 method: 'RAZORPAY',
-                razorpayOrderId: orderId
+                razorpayOrderId: orderId,
             }).session(session);
 
             if (!currentPayment) throw new AppError('Payment record not found', 404);
@@ -605,7 +771,7 @@ const settleCapturedRazorpayPayment = async ({ orderId, paymentId, signature = n
 
             const booking = await Booking.findOne({
                 _id: currentPayment.bookingId,
-                userId: ownerId
+                userId: ownerId,
             }).session(session);
             if (!booking) throw new AppError('Booking not found for verified payment', 404);
 
@@ -675,7 +841,7 @@ const verifyPaymentService = async (orderId, paymentId, signature, userId) => {
         paymentId,
         signature,
         razorpayPayment,
-        userId
+        userId,
     });
 };
 
@@ -683,11 +849,11 @@ const reconcileCapturedPaymentBeforeExpiry = async (bookingId) => {
     const payment = await Payment.findOne({
         bookingId,
         method: 'RAZORPAY',
-        status: { $in: ['CREATING', 'PENDING', 'FAILED'] }
+        status: { $in: ['CREATING', 'PENDING', 'FAILED'] },
     });
     if (!payment || !hasRazorpayOrderId(payment.razorpayOrderId)) return false;
-    const checkedRecently = payment.lastCaptureCheckAt
-        && payment.lastCaptureCheckAt.getTime() > Date.now() - 60 * 1000;
+    const checkedRecently =
+        payment.lastCaptureCheckAt && payment.lastCaptureCheckAt.getTime() > Date.now() - 60 * 1000;
     if (checkedRecently) return false;
 
     const orderPayments = await razorpay.orders.fetchPayments(payment.razorpayOrderId);
@@ -705,14 +871,14 @@ const reconcileCapturedPaymentBeforeExpiry = async (bookingId) => {
         orderId: payment.razorpayOrderId,
         paymentId: capturedPayment.id,
         razorpayPayment: providerPayment,
-        userId: payment.userId
+        userId: payment.userId,
     });
     return true;
 };
 
 const verifyPaymentSignature = (orderId, paymentId, signature) => {
     if (
-        typeof signature !== "string" ||
+        typeof signature !== 'string' ||
         !/^[a-f0-9]{64}$/i.test(signature) ||
         !process.env.RAZORPAY_KEY_SECRET
     ) {
@@ -720,20 +886,21 @@ const verifyPaymentSignature = (orderId, paymentId, signature) => {
     }
 
     const expectedSignature = crypto
-        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+        .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
         .update(`${orderId}|${paymentId}`)
-        .digest("hex");
+        .digest('hex');
 
     return crypto.timingSafeEqual(
-        Buffer.from(expectedSignature, "hex"),
-        Buffer.from(signature, "hex")
+        Buffer.from(expectedSignature, 'hex'),
+        Buffer.from(signature, 'hex')
     );
 };
 
-export { createPaymentOrderService,
-         verifyPaymentService,
-         settleCapturedRazorpayPayment,
-         reconcileCapturedPaymentBeforeExpiry,
-         markPaymentFailedService,
-         payWithWalletService
+export {
+    createPaymentOrderService,
+    verifyPaymentService,
+    settleCapturedRazorpayPayment,
+    reconcileCapturedPaymentBeforeExpiry,
+    markPaymentFailedService,
+    payWithWalletService,
 };

@@ -1,17 +1,16 @@
-import nodemailer from "nodemailer";
+import nodemailer from 'nodemailer';
 
 const transporter = nodemailer.createTransport({
-    service: "gmail",
+    service: 'gmail',
     auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    }
+        pass: process.env.EMAIL_PASS,
+    },
 });
 
-
-const verifyEmailConnection = async()=>{
+const verifyEmailConnection = async () => {
     return await transporter.verify();
-}
+};
 
 const sendEmail = async ({ to, subject, text, html }) => {
     return await transporter.sendMail({
@@ -19,55 +18,57 @@ const sendEmail = async ({ to, subject, text, html }) => {
         to,
         subject,
         text,
-        html
+        html,
     });
 };
 
-
 const escapeHtml = (value) => {
-    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[char]);
+    return String(value ?? '').replace(
+        /[&<>"']/g,
+        (char) =>
+            ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            })[char]
+    );
 };
 
 const sendBookingNotification = async (booking, emailSender = sendEmail) => {
-
     if (
-    !booking?.adminEmail ||
-    !booking?.appointmentStart ||
-    !booking?.appointmentEnd ||
-    !Number.isFinite(new Date(booking.appointmentStart).getTime()) ||
-    !Number.isFinite(new Date(booking.appointmentEnd).getTime()) ||
-    !Number.isFinite(booking.advanceAmount)
-) {
-    throw new Error("Invalid booking notification data");
-}
+        !booking?.adminEmail ||
+        !booking?.appointmentStart ||
+        !booking?.appointmentEnd ||
+        !Number.isFinite(new Date(booking.appointmentStart).getTime()) ||
+        !Number.isFinite(new Date(booking.appointmentEnd).getTime()) ||
+        !Number.isFinite(booking.advanceAmount)
+    ) {
+        throw new Error('Invalid booking notification data');
+    }
     const appointmentDate = booking.appointmentStart.toLocaleDateString('en-IN', {
         timeZone: 'Asia/Kolkata',
         day: '2-digit',
         month: 'long',
-        year: 'numeric'
+        year: 'numeric',
     });
 
     const startTime = booking.appointmentStart.toLocaleTimeString('en-IN', {
         timeZone: 'Asia/Kolkata',
         hour: '2-digit',
-        minute: '2-digit'
+        minute: '2-digit',
     });
 
     const endTime = booking.appointmentEnd.toLocaleTimeString('en-IN', {
         timeZone: 'Asia/Kolkata',
         hour: '2-digit',
-        minute: '2-digit'
+        minute: '2-digit',
     });
 
     const advanceAmount = new Intl.NumberFormat('en-IN', {
         style: 'currency',
-        currency: 'INR'
+        currency: 'INR',
     }).format(booking.advanceAmount);
 
     const customerName = escapeHtml(booking.customerName);
@@ -168,8 +169,8 @@ Status: ${booking.status}
         to: booking.adminEmail,
         subject: 'New Booking Received - SCISS BARBER',
         text,
-        html
+        html,
     });
 };
 
-export { sendEmail ,sendBookingNotification,verifyEmailConnection};
+export { sendEmail, sendBookingNotification, verifyEmailConnection };

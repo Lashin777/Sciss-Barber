@@ -3,37 +3,36 @@ import User from '../models/userModel.js';
 import { clearUserSessionCookie, clearAdminSessionCookie } from '../utils/session.js';
 
 const protect = async (req, res, next) => {
-    const token = req.cookies.token
+    const token = req.cookies.token;
 
     if (!token) {
-        return res.status(401).json({ message: "please login first" })
+        return res.status(401).json({ message: 'please login first' });
     }
     try {
         const decode = jwt.verify(token, process.env.JWT_SECRET);
         const user = await User.findById(decode.id).select('-password');
         if (!user) {
-
             clearUserSessionCookie(res);
-            return res.status(401).json({ message: "Account Not Available" })
+            return res.status(401).json({ message: 'Account Not Available' });
         }
 
         if ((decode.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
-            clearUserSessionCookie(res)
+            clearUserSessionCookie(res);
             return res.status(401).json({
-                message: "Session Expried Please Login again "
+                message: 'Session Expried Please Login again ',
             });
         }
         if (user.status === 'BLOCKED') {
             clearUserSessionCookie(res);
-            return res.status(401).json({ message: "Account Not Available" })
+            return res.status(401).json({ message: 'Account Not Available' });
         }
-        req.user = user
+        req.user = user;
     } catch (error) {
         clearUserSessionCookie(res);
-        return res.status(401).json({ message: "Expired Token" })
+        return res.status(401).json({ message: 'Expired Token' });
     }
-    next()
-}
+    next();
+};
 
 const optionalAuth = async (req, res, next) => {
     const token = req.cookies?.token;
@@ -45,26 +44,31 @@ const optionalAuth = async (req, res, next) => {
     try {
         decode = jwt.verify(token, process.env.JWT_SECRET);
     } catch (error) {
-
         clearUserSessionCookie(res);
         return next();
     }
 
     const user = await User.findById(decode.id).select('-password');
-    if (user && user.role === 'CUSTOMER' && user.status !== 'BLOCKED' && (decode.tokenVersion ?? 0) === (user.tokenVersion ?? 0)) req.user = user;
+    if (
+        user &&
+        user.role === 'CUSTOMER' &&
+        user.status !== 'BLOCKED' &&
+        (decode.tokenVersion ?? 0) === (user.tokenVersion ?? 0)
+    )
+        req.user = user;
     else {
         clearUserSessionCookie(res);
     }
 
     next();
-}
+};
 
 const adminOnly = async (req, res, next) => {
-    if (!req.user || req.user.role !== "ADMIN") {
-        return res.status(403).json({ message: "Admin Access Required" })
+    if (!req.user || req.user.role !== 'ADMIN') {
+        return res.status(403).json({ message: 'Admin Access Required' });
     }
-    next()
-}
+    next();
+};
 
 const loadAdminSession = async (req, res) => {
     const token = req.cookies?.admin_token;
@@ -73,7 +77,12 @@ const loadAdminSession = async (req, res) => {
     try {
         const decode = jwt.verify(token, process.env.JWT_SECRET);
         const user = await User.findById(decode.id).select('-password');
-        if (!user || user.role !== 'ADMIN' || user.status === 'BLOCKED' || (decode.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+        if (
+            !user ||
+            user.role !== 'ADMIN' ||
+            user.status === 'BLOCKED' ||
+            (decode.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)
+        ) {
             clearAdminSessionCookie(res);
             return false;
         }
@@ -86,25 +95,23 @@ const loadAdminSession = async (req, res) => {
 };
 
 const adminProtect = async (req, res, next) => {
-    if (!await loadAdminSession(req, res)) {
+    if (!(await loadAdminSession(req, res))) {
         return res.status(401).json({ message: 'Please sign in as an admin' });
     }
     next();
 };
 
 const adminPageProtect = async (req, res, next) => {
-    if (!await loadAdminSession(req, res)) return res.redirect('/admin/login');
+    if (!(await loadAdminSession(req, res))) return res.redirect('/admin/login');
     next();
 };
 
 const customerOnly = (req, res, next) => {
-
     if (!req.user || req.user.role !== 'CUSTOMER') {
         return res.status(403).json({ message: 'Customer Access Required' });
     }
     next();
-}
-
+};
 
 const preventCache = (req, res, next) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -113,4 +120,12 @@ const preventCache = (req, res, next) => {
     next();
 };
 
-export { protect, optionalAuth, customerOnly, adminOnly, adminProtect, adminPageProtect, preventCache };
+export {
+    protect,
+    optionalAuth,
+    customerOnly,
+    adminOnly,
+    adminProtect,
+    adminPageProtect,
+    preventCache,
+};
