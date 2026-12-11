@@ -1,0 +1,51 @@
+doctype html
+html.scroll-smooth(lang='en')
+    head
+        meta(charset='UTF-8')
+        meta(name='viewport', content='width=device-width, initial-scale=1')
+        title #{ title } | Sciss Barber
+        script.
+            try {
+                if (localStorage.getItem('sciss-theme') === 'dark') {
+                    document.documentElement.classList.add('theme-dark');
+                }
+            } catch (error) {}
+
+        link(rel='preconnect', href='https://fonts.googleapis.com')
+        link(rel='preconnect', href='https://fonts.gstatic.com', crossorigin)
+        link(
+            href='https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono&display=swap',
+            rel='stylesheet'
+        )
+        link(rel='stylesheet', href='/css/output.css')
+
+    body.flex.min-h-dvh.flex-col.overflow-x-hidden.bg-white.font-sans.text-neutral-950
+        header.flex.items-center.justify-between.px-5.py-3(class='sm:px-8 sm:py-4 lg:px-16')
+            a.flex.items-center.gap-3(href='/')
+
+        main.flex.flex-1.flex-col.px-5(class='sm:px-8 lg:px-16')
+            block content
+
+        block auth_actions
+
+        script.
+            document.addEventListener('click', (event) => {
+                const link = event.target.closest('.booking-transition-link');
+                if (
+                    !link ||
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                )
+                    return;
+                if (link.target && link.target !== '_self') return;
+                if (link.dataset.bookingAuthenticated !== 'false') return;
+
+                const guestModal = document.getElementById('guest-login-modal');
+                if (!guestModal) return;
+                event.preventDefault();
+                link.dispatchEvent(new CustomEvent('booking:login-required', { bubbles: true }));
+            });

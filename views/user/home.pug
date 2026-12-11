@@ -1,0 +1,415 @@
+extends ../layouts/minimal.pug
+
+block content
+    .mx-auto.flex.w-full.max-w-7xl.flex-1.flex-col.px-2.py-2(class='sm:px-5 sm:py-3 lg:px-10')
+        .flex.flex-col(class='min-h-[calc(100svh-4rem)]')
+            //- Top section
+            section.flex.flex-col.gap-6(class='sm:flex-row sm:items-start sm:justify-between')
+                .flex.items-start.gap-4
+                    h1.text-2xl.font-bold.tracking-tight(class='max-w-[520px] leading-[1.15] lg:text-3xl')
+                        | Not a style, a perspective.
+                        br
+                        | Precision Grooming in Kozhikode.
+
+                .flex.items-center.gap-5(class='sm:gap-8')
+                    .flex.items-center.gap-3.rounded-full.border.border-neutral-200.px-4.py-3.font-mono.text-xs.tracking-wider
+                        span.rounded-full(class='size-2.5 bg-[#00D06C]')
+                        span YOUR NEXT LOOK STARTS HERE
+
+                    unless isLoggedIn
+                        a.font-mono.text-sm.font-bold.tracking-wider.transition(
+                            href='/login',
+                            class='hover:text-[#00D06C]'
+                        ) LOGIN
+
+                    button#site-menu-toggle.font-mono.text-sm.font-bold.tracking-wider(
+                        type='button',
+                        class='hover:text-[#00D06C]',
+                        aria-controls='site-menu',
+                        aria-expanded='false'
+                    ) MENU ::
+
+            button#site-menu-backdrop.fixed.inset-0.z-40.hidden.cursor-default.backdrop-blur-sm(
+                type='button',
+                aria-label='Close menu',
+                class='bg-black/10'
+            )
+
+            //- Menu
+            nav#site-menu.site-menu.fixed.left-4.right-4.top-20.z-50.hidden.flex.flex-col.gap-1.rounded-2xl.border.border-neutral-200.bg-white.p-3.font-mono.text-xs.font-bold.tracking-wider.shadow-xl(
+                ,
+                class='sm:left-auto sm:right-8 sm:w-72 lg:right-16',
+                aria-hidden='true'
+            )
+                a.rounded-xl.px-4.py-3(href='/', class='hover:bg-neutral-100 hover:text-[#00D06C]') HOME
+                a.rounded-xl.px-4.py-3(href='#about', class='hover:bg-neutral-100 hover:text-[#00D06C]') ABOUT
+                a.rounded-xl.px-4.py-3(href='/services', class='hover:bg-neutral-100 hover:text-[#00D06C]') SERVICES & PRICES
+                a.rounded-xl.px-4.py-3(
+                    href=isLoggedIn ? '/bookings/history' : '/login?returnTo=%2Fbookings%2Fhistory',
+                    class='hover:bg-neutral-100 hover:text-[#00D06C]'
+                ) MY BOOKINGS
+                a.rounded-xl.px-4.py-3(
+                    href=isLoggedIn ? '/wallet' : '/login?returnTo=%2Fwallet',
+                    class='hover:bg-neutral-100 hover:text-[#00D06C]'
+                ) WALLET
+                a.rounded-xl.px-4.py-3(
+                    href=isLoggedIn ? '/profile' : '/login?returnTo=%2Fprofile',
+                    class='hover:bg-neutral-100 hover:text-[#00D06C]'
+                ) PROFILE
+                if isLoggedIn
+                    //- Worked by Codex: expose a real POST logout action only to signed-in customers.
+                    form.mt-1.border-t.border-neutral-100.pt-1(
+                        action='/api/user/logout',
+                        method='POST'
+                    )
+                        button.w-full.rounded-xl.px-4.py-4.text-left.text-neutral-500(
+                            type='submit',
+                            class='hover:bg-neutral-100 hover:text-[#00D06C]'
+                        ) LOG OUT ↗
+                else
+                    a.mt-1.rounded-xl.border-t.border-neutral-100.px-4.py-4.text-neutral-500(
+                        href='/login',
+                        class='hover:bg-neutral-100 hover:text-[#00D06C]'
+                    ) SIGN IN ↗
+
+            script.
+                const menuToggle = document.getElementById('site-menu-toggle');
+                const siteMenu = document.getElementById('site-menu');
+                const menuBackdrop = document.getElementById('site-menu-backdrop');
+                let menuCloseTimer;
+
+                function setSiteMenuOpen(isOpen) {
+                    window.clearTimeout(menuCloseTimer);
+                    menuToggle.setAttribute('aria-expanded', String(isOpen));
+                    siteMenu.setAttribute('aria-hidden', String(!isOpen));
+                    siteMenu.inert = !isOpen;
+                    menuBackdrop.classList.toggle('hidden', !isOpen);
+
+                    if (isOpen) {
+                        siteMenu.classList.remove('hidden');
+                        requestAnimationFrame(() => siteMenu.classList.add('is-open'));
+                    } else {
+                        siteMenu.classList.remove('is-open');
+                        menuCloseTimer = window.setTimeout(
+                            () => siteMenu.classList.add('hidden'),
+                            220,
+                        );
+                    }
+                }
+
+                menuToggle.addEventListener('click', () => {
+                    setSiteMenuOpen(menuToggle.getAttribute('aria-expanded') !== 'true');
+                });
+                menuBackdrop.addEventListener('click', () => setSiteMenuOpen(false));
+                siteMenu.addEventListener('click', (event) => {
+                    const menuLink = event.target.closest('a');
+                    if (!menuLink) return;
+
+                    const href = menuLink.getAttribute('href');
+                    const section =
+                        href && href.startsWith('#') ? document.querySelector(href) : null;
+                    if (!section && href !== '/') return;
+
+                    event.preventDefault();
+                    setSiteMenuOpen(false);
+                    if (section) {
+                        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    } else {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape') setSiteMenuOpen(false);
+                });
+
+            //- Book button
+            section.pt-5(class='sm:pt-8 lg:pt-10')
+                a.booking-transition-link.relative.isolate.inline-flex.items-center.gap-8.rounded-full.bg-black.px-8.py-5.font-mono.text-sm.font-bold.text-white.transition(
+                    href='/booking',
+                    class='tracking-[0.15em] hover:bg-[#00D06C] hover:text-black',
+                    data-booking-authenticated=String(Boolean(isLoggedIn))
+                )
+                    span.booking-label BOOK NOW
+                    span.booking-arrow(aria-hidden='true')
+                        svg(viewBox='0 0 48 48', focusable='false')
+                            g.booking-scissor-blade.booking-scissor-blade-upper
+                                circle(cx='12', cy='14', r='5')
+                                path(d='M15.5 17.5 23 24 42 5')
+                            g.booking-scissor-blade.booking-scissor-blade-lower
+                                circle(cx='12', cy='34', r='5')
+                                path(d='M15.5 30.5 23 24 42 43')
+
+            //- Main logo
+            section.flex.min-h-0.flex-1.items-center.justify-center.overflow-hidden.py-3(class='sm:py-5')
+                svg.pointer-events-none.absolute.h-0.w-0(aria-hidden='true', focusable='false')
+                    defs
+                        filter#sciss-liquid-filter(x='-15%', y='-20%', width='130%', height='140%')
+                            feTurbulence(
+                                type='fractalNoise',
+                                baseFrequency='0.008 0.014',
+                                numOctaves='1',
+                                seed='8',
+                                result='liquid-noise'
+                            )
+                                animate(
+                                    attributeName='baseFrequency',
+                                    values='0.008 0.014;0.012 0.018;0.008 0.014',
+                                    dur='4.5s',
+                                    repeatCount='indefinite'
+                                )
+                            feDisplacementMap(
+                                in='SourceGraphic',
+                                in2='liquid-noise',
+                                scale='12',
+                                xChannelSelector='R',
+                                yChannelSelector='G'
+                            )
+                h2.select-none.font-bold.leading-none(
+                    class='text-[clamp(5.75rem,min(32vw,50vh),40rem)] tracking-[-0.09em]'
+                )
+                    button#home-logo-mark.home-logo-mark.cursor-pointer(
+                        type='button',
+                        aria-label='Animate the SCISS logo'
+                    )
+                        span.home-logo-first-s S
+                        span.home-logo-c C
+                        | IS
+                        span.home-logo-final-s S
+                    button#theme-toggle.liquid-text.cursor-pointer.border-0.bg-transparent.p-0(
+                        type='button',
+                        aria-label='Switch to dark mode',
+                        aria-pressed='false'
+                    ) ’
+
+            script.
+                const homeLogoMark = document.getElementById('home-logo-mark');
+                let logoColorStep = 0;
+                homeLogoMark.addEventListener('click', () => {
+                    logoColorStep = (logoColorStep % 3) + 1;
+                    homeLogoMark.dataset.colorStep = String(logoColorStep);
+                });
+
+                const themeToggle = document.getElementById('theme-toggle');
+                const isDarkTheme = document.documentElement.classList.contains('theme-dark');
+                themeToggle.setAttribute('aria-pressed', String(isDarkTheme));
+                themeToggle.setAttribute(
+                    'aria-label',
+                    isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode',
+                );
+
+                themeToggle.addEventListener('click', () => {
+                    const dark = document.documentElement.classList.toggle('theme-dark');
+                    themeToggle.setAttribute('aria-pressed', String(dark));
+                    themeToggle.setAttribute(
+                        'aria-label',
+                        dark ? 'Switch to light mode' : 'Switch to dark mode',
+                    );
+                    try {
+                        localStorage.setItem('sciss-theme', dark ? 'dark' : 'light');
+                    } catch (error) {}
+                });
+
+            //- Bottom information
+            section.flex.flex-col.gap-4.border-t.border-neutral-100.pt-4.pb-1(
+                class='sm:gap-6 sm:pt-5 lg:flex-row lg:items-end lg:justify-between'
+            )
+                div
+                    h3.text-lg.font-bold.tracking-tight
+                        | Precision studio in Kozhikode
+
+                    p.mt-2.text-sm.text-neutral-400(class='sm:text-base')
+                        | Visit us for your next cut. Contact the shop for current hours.
+
+                nav.flex.flex-wrap.items-center.gap-4.font-mono.text-xs.font-bold.tracking-wide(
+                    class='sm:gap-5 sm:text-sm'
+                )
+                    a.transition(href='#services', class='hover:text-[#00D06C]') SERVICES
+                    span.text-neutral-300 /
+                    a.transition(
+                        href=isLoggedIn ? '/bookings/history' : '/login?returnTo=%2Fbookings%2Fhistory',
+                        class='hover:text-[#00D06C]'
+                    ) MY BOOKINGS
+                    span.text-neutral-300 /
+                    a.transition(
+                        href=isLoggedIn ? '/profile' : '/login?returnTo=%2Fprofile',
+                        class='hover:text-[#00D06C]'
+                    ) PROFILE
+                    span.text-neutral-300 /
+                    a.transition(href='#about', class='hover:text-[#00D06C]') ABOUT
+
+        section#about.grid.scroll-mt-8.gap-8.border-t.border-neutral-200.py-16(
+            class='sm:py-24 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16'
+        )
+            .flex.flex-col.items-start.gap-6
+                p.mb-4.font-mono.text-neutral-400(class='text-[10px] tracking-[0.25em]') ABOUT SCISS’
+                h2.max-w-xl.text-4xl.font-bold(class='leading-[0.95] tracking-[-0.06em] sm:text-6xl') Not a style. A perspective.
+                p.max-w-xl.text-base.leading-relaxed.text-neutral-500(class='sm:text-lg') Sciss’ is a precision grooming studio in Kozhikode. We take the time to understand your style and shape every visit around thoughtful consultation, careful work, and a finish that feels like you.
+                a.w-fit.font-mono.text-xs.font-bold.transition(
+                    href='/about',
+                    class='tracking-[0.12em] hover:text-[#00D06C]'
+                ) MORE ABOUT SCISS’ →
+            figure.about-image-frame.mx-auto.w-full.max-w-sm(class='aspect-[4/5]')
+                span.about-image-floor-shadow(aria-hidden='true')
+                button#landing-about-image-toggle.about-image-screen(
+                    type='button',
+                    aria-label='Flip the studio image',
+                    aria-pressed='false'
+                )
+                    span.about-image-flip-inner
+                        span.about-image-face.about-image-front
+                            img.h-full.w-full.object-cover(
+                                src='/images/about-studio.png',
+                                alt='Warm, modern barber studio with a classic chair and large mirror',
+                                loading='lazy'
+                            )
+                        span.about-image-face.about-image-back
+                            span.font-mono(class='text-[10px] tracking-[0.3em]') SCISS’ BARBER
+                            span.mt-5.text-center.text-4xl.font-bold(
+                                class='leading-[0.9] tracking-[-0.06em] sm:text-5xl'
+                            ) PRECISION GROOMING
+                            span.mt-5.font-mono(class='text-[10px] tracking-[0.2em]') KOZHIKODE, KERALA
+
+        script.
+            const landingAboutImageToggle = document.getElementById('landing-about-image-toggle');
+            landingAboutImageToggle.addEventListener('click', () => {
+                const isFlipped = landingAboutImageToggle.classList.toggle('is-flipped');
+                landingAboutImageToggle.setAttribute('aria-pressed', String(isFlipped));
+                landingAboutImageToggle.setAttribute(
+                    'aria-label',
+                    isFlipped ? 'Flip back to the studio image' : 'Flip the studio image',
+                );
+            });
+
+        section#services.scroll-mt-8.border-t.border-neutral-200.py-16(class='sm:py-24')
+            .mb-10.flex.flex-col.gap-4(class='sm:flex-row sm:items-end sm:justify-between')
+                div
+                    p.mb-3.font-mono.text-neutral-400(class='text-[10px] tracking-[0.25em]') SERVICES
+                    h2.text-4xl.font-bold(class='tracking-[-0.06em] sm:text-6xl') The essentials.
+                    p.mt-3.text-sm.text-neutral-500 A few popular services, with clear prices.
+                a.w-fit.rounded-full.border.border-neutral-300.px-5.py-3.font-mono.text-xs.font-bold.transition(
+                    href='/services',
+                    class='tracking-[0.12em] hover:border-[#00D06C] hover:bg-[#00D06C] hover:text-black'
+                ) EXPLORE FULL MENU →
+
+            .grid.gap-4(class='sm:grid-cols-3')
+                article.rounded-2xl.border.border-neutral-200.bg-white.p-6(class='sm:p-8')
+                    p.mb-8.font-mono.text-neutral-400(class='text-[10px] tracking-[0.2em]') HAIR CARE
+                    .flex.items-baseline.justify-between.gap-4
+                        h3.text-xl.font-bold.tracking-tight Hair cut
+                        span.font-mono.text-sm.font-bold ₹150
+                article.rounded-2xl.border.border-neutral-200.bg-white.p-6(class='sm:p-8')
+                    p.mb-8.font-mono.text-neutral-400(class='text-[10px] tracking-[0.2em]') HAIR CARE
+                    .flex.items-baseline.justify-between.gap-4
+                        h3.text-xl.font-bold.tracking-tight Hair styling
+                        span.font-mono.text-sm.font-bold ₹200
+                article.rounded-2xl.border.border-neutral-200.bg-white.p-6(class='sm:p-8')
+                    p.mb-8.font-mono.text-neutral-400(class='text-[10px] tracking-[0.2em]') BEARD CARE
+                    .flex.items-baseline.justify-between.gap-4
+                        h3.text-xl.font-bold.tracking-tight Beard shaping
+                        span.font-mono.text-sm.font-bold ₹100
+
+        footer.flex.flex-col.gap-4.border-t.border-neutral-200.py-6.text-xs.text-neutral-500(
+            class='sm:flex-row sm:items-center sm:justify-between'
+        )
+            p.font-mono(class='tracking-[0.12em]') SCISS’ BARBER · KOZHIKODE
+            nav.flex.flex-wrap.gap-x-5.gap-y-2.font-mono.font-bold.tracking-wide
+                a.transition(href='/', class='hover:text-[#00D06C]') HOME
+                a.transition(href='#about', class='hover:text-[#00D06C]') ABOUT
+                    a.transition(href='/services', class='hover:text-[#00D06C]') SERVICES & PRICES
+                unless isLoggedIn
+                    a.transition(href='/login', class='hover:text-[#00D06C]') LOGIN
+
+    unless isLoggedIn
+        #guest-login-modal.fixed.inset-0.z-50.hidden.flex.items-center.justify-center.p-4(
+            style='background-color: rgba(0, 0, 0, 0.65); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px)',
+            role='dialog',
+            aria-modal='true',
+            aria-labelledby='guest-modal-title'
+        )
+            #guest-modal-card.w-full.max-w-md.rounded-2xl.border.p-8.text-white.shadow-2xl(
+                class='border-white/15 sm:p-10',
+                style='background-color: #080808'
+            )
+                p.mb-8.font-mono(class='text-[10px] tracking-[0.3em] text-[#00D06C]') SCISS' BARBER · KOZHIKODE
+
+                p.mb-3.font-mono.text-neutral-400(class='text-[10px] tracking-[0.2em]') YOUR NEXT VISIT STARTS HERE
+                h2#guest-modal-title.mb-4.text-3xl.font-bold.tracking-tight.text-white(class='sm:text-4xl') Please login first.
+
+                p.mb-9.text-sm.leading-relaxed.text-neutral-400 Sign in to your account to book your appointment. We'll have the chair ready.
+
+                .flex.justify-end.gap-3
+                    button#guest-modal-cancel.cursor-pointer.rounded-full.border.bg-transparent.px-6.py-3.font-mono.text-xs.tracking-widest.text-white.transition(
+                        type='button',
+                        class='border-white/20 hover:bg-white/10'
+                    ) CANCEL
+                    a.rounded-full.px-7.py-3.font-mono.text-xs.font-bold.tracking-widest.text-black.transition(
+                        href='/login?returnTo=/booking',
+                        class='bg-[#00D06C] hover:bg-[#00D06C]/90'
+                    ) LOGIN →
+
+        style.
+            #guest-login-modal {
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 220ms ease;
+            }
+            #guest-login-modal.is-open {
+                opacity: 1;
+                pointer-events: auto;
+            }
+            #guest-modal-card {
+                transform: translateY(-8px) scale(0.97);
+                transition:
+                    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+                    opacity 220ms ease;
+                opacity: 0;
+            }
+            #guest-login-modal.is-open #guest-modal-card {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+
+        script.
+            (function () {
+                const guestModal = document.getElementById('guest-login-modal');
+                const cancelBtn = document.getElementById('guest-modal-cancel');
+                let closeTimer;
+
+                function openGuestModal() {
+                    window.clearTimeout(closeTimer);
+                    guestModal.classList.remove('hidden');
+                    requestAnimationFrame(() => {
+                        guestModal.classList.add('is-open');
+                    });
+                }
+
+                function closeGuestModal() {
+                    guestModal.classList.remove('is-open');
+                    closeTimer = window.setTimeout(() => {
+                        guestModal.classList.add('hidden');
+                    }, 220);
+                }
+
+                document.addEventListener('booking:login-required', openGuestModal);
+
+                cancelBtn?.addEventListener('click', closeGuestModal);
+
+                guestModal?.addEventListener('click', (event) => {
+                    if (event.target === guestModal) {
+                        closeGuestModal();
+                    }
+                });
+
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && guestModal.classList.contains('is-open')) {
+                        closeGuestModal();
+                    }
+                });
+            })();
+
+    script.
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });

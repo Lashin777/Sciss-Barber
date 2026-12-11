@@ -1,0 +1,679 @@
+doctype html
+- const dashboardData = typeof dashboard !== 'undefined' && dashboard && typeof dashboard === 'object' ? dashboard : {};
+- const appointmentRows = Array.isArray(dashboardData.appointments) ? dashboardData.appointments : [];
+- const dailyRevenue = dashboardData.dailyRevenue ?? '—';
+- const dailyRazorpay = dashboardData.dailyRazorpay ?? '—';
+- const dailyWallet = dashboardData.dailyWallet ?? '—';
+- const pendingBookings = dashboardData.pendingBookings ?? '—';
+- const totalBookings = dashboardData.totalBookings ?? '—';
+- const completedBookings = dashboardData.completedBookings ?? '—';
+- const cancelledBookings = dashboardData.cancelledBookings ?? '—';
+- const adminNavigation = [{ label: 'Dashboard', icon: 'overview', active: true }, { label: 'Booking', icon: 'booking', href: '/admin/booking' }, { label: 'Calendar', icon: 'calendar', href: '/admin/calendar' }, { label: 'Customers', icon: 'customers', href: '/admin/users' }, { label: 'Referrals', icon: 'customers', href: '/admin/referrals' }, { label: 'Services', icon: 'services', href: '/admin/services' }, { label: 'Payments', icon: 'payments', href: '/admin/payments' }, { label: 'Revenue', icon: 'revenue', href: '/admin/revenue' }, { label: 'Profile', icon: 'profile', href: '/admin/profile' }]
+html(lang='en')
+    head
+        meta(charset='UTF-8')
+        meta(name='viewport', content='width=device-width, initial-scale=1')
+        meta(name='theme-color', content='#191a20')
+        title Admin Dashboard | Sciss Barber
+        link(rel='preconnect', href='https://fonts.googleapis.com')
+        link(rel='preconnect', href='https://fonts.gstatic.com', crossorigin)
+        link(
+            href='https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap',
+            rel='stylesheet'
+        )
+        link(rel='stylesheet', href='/css/output.css')
+        style.
+            #admin-shell {
+                display: flex;
+                min-width: 0;
+            }
+            #admin-sidebar {
+                position: relative;
+                width: 220px;
+                min-width: 220px;
+                flex: 0 0 220px;
+                height: 100dvh;
+                overflow: hidden;
+                transition:
+                    width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+                    min-width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+                    flex-basis 360ms cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            #admin-shell.sidebar-collapsed {
+                overflow: hidden;
+            }
+            #admin-shell.sidebar-collapsed #admin-sidebar {
+                width: 0;
+                min-width: 0;
+                flex-basis: 0;
+            }
+            #admin-sidebar > * {
+                width: min(220px, 85vw);
+                min-width: min(220px, 85vw);
+                opacity: 1;
+                transition: opacity 180ms ease 90ms;
+            }
+            #admin-sidebar-toggle {
+                position: fixed;
+                top: 50%;
+                left: 0;
+                z-index: 60;
+                display: flex;
+                width: 36px;
+                height: 36px;
+                align-items: center;
+                justify-content: center;
+                gap: 2px;
+                transform: translateY(-50%);
+                border: 1px solid rgb(255 255 255 / 16%);
+                border-left: 0;
+                border-radius: 0 10px 10px 0;
+                background: #191a20;
+                color: #00d06c;
+                box-shadow: 0 5px 16px rgb(17 18 22 / 15%);
+                transition:
+                    left 360ms cubic-bezier(0.22, 1, 0.36, 1),
+                    background-color 140ms ease,
+                    box-shadow 140ms ease;
+            }
+            #admin-shell.sidebar-visible #admin-sidebar-toggle {
+                left: 202px;
+            }
+            #admin-shell.sidebar-collapsed #admin-sidebar > * {
+                opacity: 0;
+                pointer-events: none;
+                transition-delay: 0ms;
+            }
+            #admin-sidebar-toggle:hover {
+                background: #25262d;
+                box-shadow: 0 7px 18px rgb(17 18 22 / 20%);
+            }
+            #admin-sidebar-toggle .sidebar-toggle-arrow {
+                width: 10px;
+                height: 10px;
+                opacity: 0.55;
+                transform-box: fill-box;
+                transform-origin: center;
+                transition: transform 240ms ease-in-out;
+            }
+            #admin-sidebar-toggle:hover .sidebar-toggle-arrow {
+                opacity: 0.8;
+            }
+            #admin-shell.sidebar-visible .sidebar-toggle-arrow {
+                transform: rotate(180deg);
+            }
+            #admin-sidebar-toggle .sidebar-toggle-mark {
+                font:
+                    700 9px/1 'Space Mono',
+                    monospace;
+                letter-spacing: -0.04em;
+            }
+            @media (max-width: 1023px) {
+                #admin-sidebar {
+                    width: min(220px, 85vw);
+                    min-width: min(220px, 85vw);
+                    flex-basis: min(220px, 85vw);
+                }
+                #admin-shell.sidebar-visible #admin-sidebar-toggle {
+                    left: calc(min(220px, 85vw) - 18px);
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                #admin-sidebar,
+                #admin-sidebar > *,
+                #admin-sidebar-toggle,
+                #admin-sidebar-toggle .sidebar-toggle-arrow {
+                    transition: none !important;
+                }
+            }
+    body.min-h-dvh.overflow-x-hidden.bg-white.font-sans.antialiased(
+        class='text-[#191a20] lg:h-dvh lg:overflow-hidden'
+    )
+        svg.hidden(xmlns='http://www.w3.org/2000/svg', aria-hidden='true')
+            symbol#icon-overview(viewBox='0 0 24 24')
+                rect(x='3', y='3', width='7', height='7', rx='1', fill='currentColor')
+                rect(
+                    x='14',
+                    y='3',
+                    width='7',
+                    height='7',
+                    rx='1',
+                    fill='currentColor',
+                    opacity='.55'
+                )
+                rect(
+                    x='3',
+                    y='14',
+                    width='7',
+                    height='7',
+                    rx='1',
+                    fill='currentColor',
+                    opacity='.55'
+                )
+                rect(
+                    x='14',
+                    y='14',
+                    width='7',
+                    height='7',
+                    rx='1',
+                    fill='currentColor',
+                    opacity='.55'
+                )
+            symbol#icon-booking(viewBox='0 0 24 24')
+                rect(
+                    x='6',
+                    y='3',
+                    width='12',
+                    height='18',
+                    rx='2',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8'
+                )
+                path(
+                    d='M9 7h6M9 11h6M9 15h3',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8',
+                    stroke-linecap='round'
+                )
+            symbol#icon-calendar(viewBox='0 0 24 24')
+                rect(
+                    x='3',
+                    y='5',
+                    width='18',
+                    height='16',
+                    rx='2',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8'
+                )
+                path(
+                    d='M7 3v4M17 3v4M3 10h18',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8',
+                    stroke-linecap='round'
+                )
+            symbol#icon-customers(viewBox='0 0 24 24')
+                circle(
+                    cx='9',
+                    cy='8',
+                    r='3',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8'
+                )
+                path(
+                    d='M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a4 4 0 0 1 3 4v2',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8',
+                    stroke-linecap='round'
+                )
+            symbol#icon-services(viewBox='0 0 24 24')
+                circle(
+                    cx='6',
+                    cy='6',
+                    r='3',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8'
+                )
+                circle(
+                    cx='18',
+                    cy='18',
+                    r='3',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8'
+                )
+                path(
+                    d='m8 8 11 11M16 8l-4 4M8 16l-3 3',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8',
+                    stroke-linecap='round'
+                )
+            symbol#icon-payments(viewBox='0 0 24 24')
+                rect(
+                    x='3',
+                    y='5',
+                    width='18',
+                    height='14',
+                    rx='2',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8'
+                )
+                path(
+                    d='M3 10h18M7 15h4',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8',
+                    stroke-linecap='round'
+                )
+            symbol#icon-revenue(viewBox='0 0 24 24')
+                path(
+                    d='m3 17 6-6 4 3 8-8M15 6h6v6',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8',
+                    stroke-linecap='round',
+                    stroke-linejoin='round'
+                )
+            symbol#icon-profile(viewBox='0 0 24 24')
+                rect(
+                    x='4',
+                    y='3',
+                    width='16',
+                    height='18',
+                    rx='2',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8'
+                )
+                circle(
+                    cx='12',
+                    cy='9',
+                    r='2.5',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.6'
+                )
+                path(
+                    d='M8 17a4 4 0 0 1 8 0',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.6',
+                    stroke-linecap='round'
+                )
+            symbol#icon-user(viewBox='0 0 24 24')
+                circle(
+                    cx='12',
+                    cy='8',
+                    r='3.5',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8'
+                )
+                path(
+                    d='M5 21a7 7 0 0 1 14 0',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.8',
+                    stroke-linecap='round'
+                )
+
+        #admin-shell.min-h-dvh.sidebar-visible(class='lg:h-dvh lg:overflow-hidden')
+            aside#admin-sidebar.flex.shrink-0.flex-col.text-white(
+                class='bg-[#191a20]',
+                aria-label='Admin navigation'
+            )
+                .flex.items-center.gap-3.border-b.px-5.py-2(class='min-h-[60px] border-white/10 sm:px-6')
+                    a.flex.min-w-0.items-center.gap-4(href='#overview')
+                        span.grid.size-9.shrink-0.place-items-center.rounded-md.font-mono.text-sm.font-bold(
+                            class='bg-[#00D06C] text-[#101115]',
+                            aria-hidden='true'
+                        ) SB
+                        span
+                            strong.block.text-sm.font-bold(class='tracking-[0.09em]') SCISS BARBER
+                            span.mt-1.block.font-mono(class='text-[10px] tracking-[0.18em] text-white/45') ADMIN STUDIO
+                .px-3.pb-4.pt-4(class='sm:px-4')
+                    p.mb-3.px-3.font-mono.font-bold(class='text-[10px] tracking-[0.18em] text-white/45') MANAGEMENT
+                    nav.flex.gap-1.overflow-x-auto.pb-1(
+                        class='lg:flex-col lg:overflow-visible',
+                        aria-label='Management'
+                    )
+                        each item in adminNavigation
+                            if item.href
+                                a.flex.min-w-fit.items-center.gap-3.rounded-md.px-4.text-sm.font-semibold.transition(
+                                    href=item.href,
+                                    class='py-2.5 text-white/75 hover:bg-white/5 hover:text-white'
+                                )
+                                    svg.size-5.shrink-0(aria-hidden='true')
+                                        use(href=`#icon-${item.icon}`)
+                                    span= item.label
+                            else if item.active
+                                a.flex.min-w-fit.items-center.gap-3.rounded-md.border-l-2.px-4.text-sm.font-bold.transition(
+                                    href='#overview',
+                                    aria-current='page',
+                                    class='border-[#00D06C] bg-[#2b2c33] py-2.5 text-[#42e990]'
+                                )
+                                    svg.size-5.shrink-0(aria-hidden='true')
+                                        use(href=`#icon-${item.icon}`)
+                                    span= item.label
+                            else
+                                span.flex.min-w-fit.cursor-not-allowed.items-center.gap-3.rounded-md.px-4.text-sm.font-semibold(
+                                    class='py-2.5 text-white/40',
+                                    aria-disabled='true',
+                                    title='Admin page not available yet'
+                                )
+                                    svg.size-5.shrink-0(aria-hidden='true')
+                                        use(href=`#icon-${item.icon}`)
+                                    span= item.label
+
+                .mt-auto.flex.items-center.justify-between.border-t.px-5.py-3(
+                    class='border-white/10 sm:px-6 lg:items-start lg:gap-3'
+                )
+                    div
+                        p.font-mono.font-bold(class='text-[9px] tracking-[0.15em] text-white/45') LOCATION UNIT
+                        p.mt-1.text-xs.font-bold(class='tracking-[0.05em]') KOZHIKODE STUDIO
+                        p.mt-1.font-mono(class='text-[9px] tracking-[0.08em] text-white/45') SCISS BARBER
+            button#admin-sidebar-toggle(
+                type='button',
+                aria-label='Close sidebar',
+                aria-controls='admin-sidebar',
+                aria-expanded='true'
+            )
+                span.sidebar-toggle-mark(aria-hidden='true') SB
+                svg.size-3.sidebar-toggle-arrow(
+                    viewBox='0 0 24 24',
+                    fill='none',
+                    stroke='currentColor',
+                    stroke-width='1.5',
+                    aria-hidden='true'
+                )
+                    path(d='m9 18 6-6-6-6', stroke-linecap='round', stroke-linejoin='round')
+            main#overview.min-w-0.flex-1.overflow-y-auto(, class='lg:flex lg:min-h-0 lg:flex-col')
+                .mx-auto.flex.w-full.max-w-7xl.flex-1.flex-col.px-5.py-6(
+                    class='sm:px-8 sm:py-8 lg:min-h-0 lg:px-12 lg:py-5'
+                )
+                    nav.mb-5.flex.flex-wrap.items-center.justify-between.gap-4.border-b.border-neutral-200.pb-3(
+                        aria-label='Admin actions'
+                    )
+                        span.font-mono.font-bold.text-neutral-400(class='text-[10px] tracking-[0.1em]') ADMIN / OVERVIEW
+                        .flex.flex-wrap.items-center.gap-3(class='sm:gap-6')
+                            a.font-mono.font-bold.text-neutral-500.transition(
+                                href='/',
+                                class='text-[10px] tracking-[0.1em] hover:text-[#00D06C]'
+                            ) VIEW SITE
+                            form(action='/api/admin/logout', method='POST')
+                                button.font-mono.font-bold.text-neutral-500.transition(
+                                    type='submit',
+                                    class='text-[10px] tracking-[0.1em] hover:text-red-600'
+                                ) LOG OUT
+
+                    header.mb-5.flex.flex-col.gap-4.border-b.border-neutral-200.pb-5(
+                        class='sm:mb-6 sm:flex-row sm:items-end sm:justify-between',
+                        aria-labelledby='overview-heading'
+                    )
+                        div
+                            p.mb-1.font-mono.text-neutral-400(class='text-[10px] tracking-[0.25em]') ADMIN / DASHBOARD
+                            h1#overview-heading.text-4xl.font-bold.leading-none(
+                                class='tracking-[-0.06em] sm:text-5xl'
+                            ) Dashboard
+                            p.mt-2.max-w-2xl.text-sm.leading-relaxed.text-neutral-500 Today’s bookings and completed service gross.
+                        form(action='/admin/booking', method='GET')
+                            input(type='hidden', name='walkin', value='1')
+                            button.inline-flex.h-10.shrink-0.items-center.justify-center.rounded-full.px-5.font-mono.font-bold.text-black.transition(
+                                type='submit',
+                                class='bg-[#00D06C] text-[10px] tracking-[0.1em] hover:bg-[#00bd61]'
+                            ) ADD WALK-IN CUSTOMER
+
+                    if dashboardError
+                        p.mb-5.rounded-lg.border.border-red-200.bg-red-50.p-4.text-sm.text-red-700(
+                            role='alert'
+                        )= dashboardError
+
+                    section.grid.shrink-0.grid-cols-2.gap-2(
+                        class='lg:grid-cols-5',
+                        aria-label='Today’s booking metrics'
+                    )
+                        article.rounded-lg.border.border-neutral-200.bg-white.px-3.py-3(class='sm:px-4')
+                            .flex.items-center.justify-between.gap-4
+                                h2.font-mono.font-bold.text-neutral-400(
+                                    class='text-[9px] tracking-[0.12em]'
+                                ) TOTAL TODAY
+                            p.mt-1.text-2xl.font-bold(class='tracking-[-0.06em] sm:text-3xl')= totalBookings
+                        article.rounded-lg.border.border-neutral-200.bg-white.px-3.py-3(class='sm:px-4')
+                            .flex.items-center.justify-between.gap-4
+                                h2.font-mono.font-bold.text-green-700(class='text-[9px] tracking-[0.12em]') COMPLETED TODAY
+                            p.mt-1.text-2xl.font-bold.text-green-700(class='tracking-[-0.06em] sm:text-3xl')= completedBookings
+                        article.rounded-lg.border.border-neutral-200.bg-white.px-3.py-3(class='sm:px-4')
+                            .flex.items-center.justify-between.gap-4
+                                h2.font-mono.font-bold.text-red-700(class='text-[9px] tracking-[0.12em]') CANCELLED TODAY
+                            p.mt-1.text-2xl.font-bold.text-red-700(class='tracking-[-0.06em] sm:text-3xl')= cancelledBookings
+                        article.rounded-lg.border.border-neutral-200.bg-white.px-3.py-3(class='sm:px-4')
+                            .flex.items-center.justify-between.gap-4
+                                h2.font-mono.font-bold.text-amber-700(class='text-[9px] tracking-[0.12em]') PENDING
+                            p.mt-1.text-2xl.font-bold.text-amber-700(class='tracking-[-0.06em] sm:text-3xl')= pendingBookings
+                        article.rounded-lg.border.border-neutral-200.bg-white.px-3.py-3(class='sm:px-4')
+                            .flex.items-center.justify-between.gap-4
+                                h2.font-mono.font-bold.text-neutral-400(
+                                    class='text-[9px] tracking-[0.12em]'
+                                ) COLLECTED TODAY
+                            p.mt-1.text-2xl.font-bold(class='tracking-[-0.06em] sm:text-3xl')= dailyRevenue
+                            p.mt-1.text-neutral-500(class='text-[10px]')= 'Razorpay ' + dailyRazorpay + ' · Wallet ' + dailyWallet
+
+                    section.mt-5.flex.flex-1.flex-col(
+                        class='min-h-[380px]',
+                        aria-labelledby='schedule-heading'
+                    )
+                        .mb-3.flex.flex-col.gap-2.border-b-2.pb-3(
+                            class='border-[#00D06C] sm:flex-row sm:items-end sm:justify-between'
+                        )
+                            div
+                                p.font-mono.font-bold(class='text-[10px] tracking-[0.2em] text-[#008f49]') APPOINTMENTS
+                                h2#schedule-heading.mt-1.text-3xl.font-bold(class='tracking-[-0.06em]') Today’s schedule
+                            p.w-fit.rounded-full.bg-neutral-100.px-3.py-2.font-mono.font-bold.text-neutral-500(
+                                class='text-[9px] tracking-[0.1em]'
+                            )= new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Kolkata' }).toUpperCase() + ' · KOZHIKODE'
+                        .min-h-0.flex-1.overflow-auto.rounded-xl.border.border-neutral-300.bg-white.shadow-sm
+                            table.w-full.border-collapse.text-left(class='min-w-[760px]')
+                                thead.sticky.top-0.z-10
+                                    tr.border-b.border-neutral-200.bg-neutral-100.font-mono.font-bold.text-neutral-600(
+                                        class='text-[10px] tracking-[0.15em]'
+                                    )
+                                        th.px-4.py-3.text-left.font-normal(scope='col', class='sm:px-5') TIME
+                                        th.px-4.py-3.text-left.font-normal(scope='col', class='sm:px-5') CUSTOMER
+                                        th.px-4.py-3.text-left.font-normal(scope='col', class='sm:px-5') SERVICE
+                                        th.px-4.py-3.text-right.font-normal(scope='col', class='sm:px-5') AMOUNT
+                                        th.px-4.py-3.text-center.font-normal(scope='col', class='sm:px-5') STATUS
+                                        th.px-4.py-3.text-center.font-normal(scope='col', class='sm:px-5') ACTION
+                                tbody
+                                    if appointmentRows.length
+                                        each appointment in appointmentRows
+                                            - const cancelled = appointment.status === 'CANCELLED';
+                                            - const appointmentStatus = String(appointment.status || '').toUpperCase();
+                                            - const checkedIn = appointmentStatus === 'CHECKED IN';
+                                            - const statusStyle = appointmentStatus === 'PENDING' ? 'border-orange-200 bg-orange-50 text-orange-800' : ['CONFIRMED', 'ACCEPTED'].includes(appointmentStatus) ? 'border-green-200 bg-green-50 text-green-800' : ['CANCELLED', 'DECLINED'].includes(appointmentStatus) ? 'border-red-200 bg-red-50 text-red-700' : 'border-neutral-200 bg-neutral-100 text-neutral-600';
+                                            tr(
+                                                data-schedule-row,
+                                                class=cancelled ? 'border-b border-neutral-100 text-neutral-400' : 'border-b border-neutral-100 text-neutral-900'
+                                            )
+                                                td(
+                                                    class=cancelled ? 'whitespace-nowrap px-4 py-3 line-through sm:px-5' : 'whitespace-nowrap px-4 py-3 sm:px-5'
+                                                )
+                                                    strong.text-sm.font-bold(class='tracking-[-0.02em]')= appointment.time
+                                                    span.ml-1(class='text-[10px] text-[#85868a]')= appointment.period
+                                                td(
+                                                    class=cancelled ? 'whitespace-nowrap px-4 py-3 text-sm font-bold line-through sm:px-5' : 'whitespace-nowrap px-4 py-3 text-sm font-bold sm:px-5'
+                                                )= appointment.customer
+                                                td(
+                                                    class=cancelled ? 'whitespace-nowrap px-4 py-3 text-sm text-neutral-500 line-through sm:px-5' : 'whitespace-nowrap px-4 py-3 text-sm text-neutral-500 sm:px-5'
+                                                )= appointment.service
+                                                td(
+                                                    class=cancelled ? 'whitespace-nowrap px-4 py-3 text-right text-sm font-bold line-through sm:px-5' : 'whitespace-nowrap px-4 py-3 text-right text-sm font-bold sm:px-5'
+                                                )= appointment.amount
+                                                td.px-4.py-3.text-center(class='sm:px-5')
+                                                    if checkedIn
+                                                        span.inline-flex.whitespace-nowrap.items-center.gap-2.rounded-full.border.px-3.font-mono.font-bold(
+                                                            class='border-[#34353b] py-1.5 text-[9px] tracking-[0.04em] text-[#33343a]'
+                                                        )
+                                                            span.rounded-full(
+                                                                class='size-1.5 bg-[#34353b]',
+                                                                aria-hidden='true'
+                                                            )
+                                                            = appointment.status
+                                                    else
+                                                        span(
+                                                            class=`inline-flex whitespace-nowrap items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[9px] font-bold tracking-[0.04em] ${statusStyle}`
+                                                        )
+                                                            span.rounded-full.bg-current(
+                                                                class='size-1.5',
+                                                                aria-hidden='true'
+                                                            )
+                                                            = appointmentStatus || 'UNKNOWN'
+                                                td.px-4.py-3.text-center(class='sm:px-5')
+                                                    if ['PENDING', 'ACCEPTED'].includes(appointmentStatus)
+                                                        button.whitespace-nowrap.rounded-full.px-3.py-2.font-mono.font-bold.text-black.transition(
+                                                            type='button',
+                                                            data-dashboard-booking-action,
+                                                            data-booking-id=appointment.bookingId,
+                                                            data-next-status='CONFIRMED',
+                                                            class='bg-[#00D06C] text-[9px] tracking-[0.08em] hover:bg-[#00bd61] disabled:opacity-50'
+                                                        ) CONFIRM
+                                                    else if appointmentStatus === 'CONFIRMED'
+                                                        button.whitespace-nowrap.rounded-full.bg-neutral-950.px-3.py-2.font-mono.font-bold.text-white.transition(
+                                                            type='button',
+                                                            data-dashboard-booking-action,
+                                                            data-booking-id=appointment.bookingId,
+                                                            data-next-status='COMPLETED',
+                                                            class='text-[9px] tracking-[0.08em] hover:bg-[#00D06C] hover:text-black disabled:opacity-50'
+                                                        ) MARK COMPLETE
+                                                    else
+                                                        span.text-neutral-300 —
+                                    else
+                                        tr
+                                            td.px-4.py-12.text-center.text-sm(
+                                                colspan='6',
+                                                class='text-[#77787d]'
+                                            ) No appointment data available.
+                        .mt-3.flex.flex-col.items-center.justify-between.gap-3(class='sm:flex-row')
+                            p#schedule-page-info.font-mono.text-neutral-500(
+                                class='text-[10px]',
+                                role='status',
+                                aria-live='polite'
+                            )
+                            .flex.gap-2
+                                button#schedule-previous.h-9.border.border-neutral-300.px-4.font-mono.font-bold.transition(
+                                    type='button',
+                                    class='text-[9px] tracking-[0.1em] hover:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-40'
+                                ) PREVIOUS
+                                button#schedule-next.h-9.border.border-neutral-300.px-4.font-mono.font-bold.transition(
+                                    type='button',
+                                    class='text-[9px] tracking-[0.1em] hover:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-40'
+                                ) NEXT
+                        p#dashboard-action-feedback.mt-3.hidden.text-sm(
+                            role='status',
+                            aria-live='polite'
+                        )
+
+        script.
+            const adminShell = document.getElementById('admin-shell');
+            const adminSidebar = document.getElementById('admin-sidebar');
+            const sidebarToggle = document.getElementById('admin-sidebar-toggle');
+
+            function setSidebarOpen(isOpen) {
+                adminShell.classList.toggle('sidebar-visible', isOpen);
+                adminShell.classList.toggle('sidebar-collapsed', !isOpen);
+                adminSidebar.inert = !isOpen;
+                sidebarToggle.setAttribute('aria-expanded', String(isOpen));
+                sidebarToggle.setAttribute('aria-label', isOpen ? 'Close sidebar' : 'Open sidebar');
+            }
+
+            setSidebarOpen(true);
+            sidebarToggle.addEventListener('click', () => {
+                const isOpen = adminShell.classList.contains('sidebar-visible');
+                setSidebarOpen(!isOpen);
+            });
+            document.addEventListener('keydown', (event) => {
+                if (
+                    event.key === 'Escape' &&
+                    sidebarToggle.getAttribute('aria-expanded') === 'true'
+                ) {
+                    setSidebarOpen(false);
+                    sidebarToggle.focus();
+                }
+            });
+            const scheduleRows = Array.from(document.querySelectorAll('[data-schedule-row]'));
+            const schedulePageSize = 6;
+            let schedulePage = 1;
+            const schedulePageInfo = document.getElementById('schedule-page-info');
+            const schedulePrevious = document.getElementById('schedule-previous');
+            const scheduleNext = document.getElementById('schedule-next');
+            const renderSchedulePage = () => {
+                const pageCount = Math.max(1, Math.ceil(scheduleRows.length / schedulePageSize));
+                schedulePage = Math.min(schedulePage, pageCount);
+                const firstIndex = (schedulePage - 1) * schedulePageSize;
+                scheduleRows.forEach((row, index) =>
+                    row.classList.toggle(
+                        'hidden',
+                        index < firstIndex || index >= firstIndex + schedulePageSize,
+                    ),
+                );
+                schedulePageInfo.textContent = scheduleRows.length
+                    ? `Showing ${firstIndex + 1}–${Math.min(firstIndex + schedulePageSize, scheduleRows.length)} of ${scheduleRows.length} appointments · Page ${schedulePage} of ${pageCount}`
+                    : 'No appointments to paginate.';
+                schedulePrevious.disabled = schedulePage <= 1;
+                scheduleNext.disabled = schedulePage >= pageCount;
+            };
+            schedulePrevious.addEventListener('click', () => {
+                if (schedulePage > 1) {
+                    schedulePage -= 1;
+                    renderSchedulePage();
+                }
+            });
+            scheduleNext.addEventListener('click', () => {
+                if (schedulePage < Math.ceil(scheduleRows.length / schedulePageSize)) {
+                    schedulePage += 1;
+                    renderSchedulePage();
+                }
+            });
+            renderSchedulePage();
+            const dashboardActionFeedback = document.getElementById('dashboard-action-feedback');
+            document.querySelectorAll('[data-dashboard-booking-action]').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    if (button.disabled) return;
+                    const nextStatus = button.dataset.nextStatus;
+                    const originalText = nextStatus === 'COMPLETED' ? 'MARK COMPLETE' : 'CONFIRM';
+                    button.disabled = true;
+                    button.textContent = nextStatus === 'COMPLETED' ? 'COMPLETING…' : 'CONFIRMING…';
+                    dashboardActionFeedback.classList.remove(
+                        'hidden',
+                        'text-red-700',
+                        'text-green-700',
+                    );
+                    dashboardActionFeedback.textContent =
+                        nextStatus === 'COMPLETED' ? 'Completing booking…' : 'Confirming booking…';
+                    try {
+                        const response = await fetch(
+                            `/api/admin/bookings/${encodeURIComponent(button.dataset.bookingId)}/status`,
+                            {
+                                method: 'PATCH',
+                                credentials: 'same-origin',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    Accept: 'application/json',
+                                },
+                                body: JSON.stringify({ status: nextStatus }),
+                            },
+                        );
+                        const result = await response.json();
+                        if (!response.ok || result.success !== true)
+                            throw new Error(
+                                result.message ||
+                                    (nextStatus === 'COMPLETED'
+                                        ? 'Could not complete booking.'
+                                        : 'Could not confirm booking.'),
+                            );
+                        dashboardActionFeedback.classList.add('text-green-700');
+                        dashboardActionFeedback.textContent =
+                            result.message ||
+                            (nextStatus === 'COMPLETED'
+                                ? 'Booking marked complete.'
+                                : 'Booking confirmed.');
+                        window.setTimeout(() => window.location.reload(), 700);
+                    } catch (error) {
+                        dashboardActionFeedback.classList.add('text-red-700');
+                        dashboardActionFeedback.textContent =
+                            error.message ||
+                            (nextStatus === 'COMPLETED'
+                                ? 'Could not complete booking.'
+                                : 'Could not confirm booking.');
+                        button.disabled = false;
+                        button.textContent = originalText;
+                    }
+                });
+            });

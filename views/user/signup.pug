@@ -1,0 +1,518 @@
+extends ../layouts/minimal
+
+block content
+    - const label = 'block font-mono text-[11px] tracking-[0.2em] text-neutral-500';
+    - const input = 'signup-input w-full border-0 border-b border-neutral-300 bg-transparent pb-2 pt-2.5 text-base font-medium outline-none focus:border-neutral-950';
+    section.mx-auto.my-auto.w-full.max-w-sm.py-4
+        p.mb-3.font-mono.text-neutral-400(class='text-[11px] tracking-[0.3em]') NEW MEMBER
+        h1.mb-6.font-bold.transition-colors(
+            class='text-[clamp(2.25rem,6vw,3rem)] leading-[0.95] tracking-[-0.05em] hover:text-green-600'
+        )
+            | JOIN SCISS
+            br
+            | BARBER.
+
+        form#signup-form(method='POST', action='/api/user/signup', novalidate)
+            p#signup-error.mb-5.hidden.text-sm.text-red-600(role='alert', aria-live='polite')
+
+            .mb-2
+                label(for='name', class=label) FULL NAME
+                //- Worked by Codex: match the signup name constraints enforced by the server.
+                input#name(
+                    type='text',
+                    name='name',
+                    autocomplete='name',
+                    minlength='2',
+                    maxlength='80',
+                    required,
+                    pattern='[A-Za-z]+([ \'-][A-Za-z]+)*',
+                    title='Use letters with single spaces, apostrophes, or hyphens between names',
+                    aria-describedby='name-error',
+                    class=input
+                )
+                p#name-error.mt-1.hidden.text-xs.text-red-600(role='alert')
+
+            .mb-2
+                label(for='email', class=label) EMAIL ADDRESS
+                input#email(
+                    type='email',
+                    name='email',
+                    autocomplete='email',
+                    required,
+                    aria-describedby='email-error',
+                    class=input
+                )
+                p#email-error.mt-1.hidden.text-xs.text-red-600(role='alert')
+
+            .mb-2
+                label(for='phone', class=label) PHONE NUMBER
+                input#phone(
+                    type='tel',
+                    name='phone',
+                    autocomplete='tel',
+                    inputmode='numeric',
+                    maxlength='30',
+                    title='Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9',
+                    required,
+                    aria-describedby='phone-error',
+                    class=input
+                )
+                p#phone-error.mt-1.hidden.text-xs.text-red-600(role='alert')
+
+            .mb-2
+                .flex.items-baseline.justify-between
+                    label(for='referralCode', class=label) REFERRAL CODE
+                    span.text-xs.text-neutral-400 Optional
+                input#referralCode(type='text', name='referralCode', autocomplete='off', class=input)
+
+            .mb-2
+                .flex.items-baseline.justify-between
+                    label(for='password', class=label) PASSWORD
+                    span.text-xs.text-neutral-400 At least 8 characters
+
+                .relative
+                    input#password(
+                        type='password',
+                        name='password',
+                        minlength='8',
+                        autocomplete='new-password',
+                        required,
+                        aria-describedby='password-error',
+                        class=input + ' pr-10'
+                    )
+                    //- Worked by Codex: Keep the password eye toggle consistent with login.
+                    button#togglePassword(
+                        type='button',
+                        aria-label='Show password',
+                        data-password-toggle='password',
+                        data-password-label='password',
+                        style='position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); width: 1.75rem; height: 1.75rem; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: #737373; cursor: pointer'
+                    )
+                        svg(
+                            aria-hidden='true',
+                            xmlns='http://www.w3.org/2000/svg',
+                            viewBox='0 0 24 24',
+                            width='16',
+                            height='16',
+                            fill='none',
+                            stroke='currentColor',
+                            stroke-width='1.5',
+                            style='display: block; flex: none'
+                        )
+                            path(d='M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z')
+                            circle(cx='12', cy='12', r='2.5')
+                p#password-error.mt-1.hidden.text-xs.text-red-600(role='alert')
+
+            .mb-3
+                label(for='confirm-password', class=label) CONFIRM PASSWORD
+                .relative
+                    input#confirm-password(
+                        type='password',
+                        name='confirmPassword',
+                        minlength='8',
+                        autocomplete='new-password',
+                        required,
+                        aria-describedby='confirm-password-error',
+                        class=input + ' pr-10'
+                    )
+                    button#toggle-confirm-password(
+                        type='button',
+                        aria-label='Show confirm password',
+                        data-password-toggle='confirm-password',
+                        data-password-label='confirm password',
+                        style='position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); width: 1.75rem; height: 1.75rem; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: #737373; cursor: pointer'
+                    )
+                        svg(
+                            aria-hidden='true',
+                            xmlns='http://www.w3.org/2000/svg',
+                            viewBox='0 0 24 24',
+                            width='16',
+                            height='16',
+                            fill='none',
+                            stroke='currentColor',
+                            stroke-width='1.5',
+                            style='display: block; flex: none'
+                        )
+                            path(d='M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z')
+                            circle(cx='12', cy='12', r='2.5')
+                p#confirm-password-error.mt-1.hidden.text-xs.text-red-600(role='alert')
+
+            label.mb-4.flex.items-start.leading-snug.text-neutral-400(class='gap-2.5 text-[13px]')
+                input.accent-neutral-950(
+                    type='checkbox',
+                    name='consent',
+                    required,
+                    aria-describedby='consent-error',
+                    class='mt-0.5'
+                )
+                span I agree to the Terms of Service and to receive SMS appointment updates.
+            p#consent-error.-mt-3.mb-3.hidden.text-xs.text-red-600(role='alert') Accept the terms and appointment updates to continue.
+
+        form#verify-form.hidden(action='/api/user/verify-otp')
+            p.mb-2.text-sm.text-neutral-500 Enter the 6-digit code we sent to your email.
+            p#signup-success.mb-3.hidden.text-sm.text-green-700(role='status', aria-live='polite')
+            #signup-customer-summary.mb-4.rounded-xl.bg-neutral-100.px-4.py-3.text-xs.leading-relaxed.text-neutral-600(
+                aria-live='polite'
+            )
+            p#verify-error.mb-3.hidden.text-sm.text-red-600(role='alert', aria-live='polite')
+            label(for='otp', class=label) EMAIL VERIFICATION CODE
+            input#otp(
+                type='text',
+                name='otp',
+                inputmode='numeric',
+                pattern='[0-9]{6}',
+                maxlength='6',
+                autocomplete='one-time-code',
+                required,
+                class=input
+            )
+            button#verify-submit.mt-6.w-full.cursor-pointer.rounded-full.bg-neutral-950.font-bold.text-white.transition-colors(
+                type='submit',
+                class='h-[50px] text-[13px] tracking-[0.15em] hover:bg-neutral-800'
+            ) VERIFY EMAIL →
+            button#resend-otp.mt-4.w-full.text-center.text-sm.font-bold.text-neutral-500(
+                type='button',
+                disabled,
+                class='hover:text-neutral-950 disabled:cursor-not-allowed disabled:opacity-50'
+            ) RESEND IN 60s
+
+block auth_actions
+    .auth-action-area
+        button#signup-submit.w-full.cursor-pointer.rounded-full.bg-neutral-950.font-bold.text-white.transition-colors(
+            type='submit',
+            form='signup-form',
+            class='h-[50px] text-[13px] tracking-[0.15em] hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50'
+        ) CREATE ACCOUNT →
+        .my-2.flex.items-center.gap-3
+            span.h-px.flex-1.bg-neutral-200
+            span.font-mono.text-neutral-400(class='text-[10px] tracking-[0.2em]') OR
+            span.h-px.flex-1.bg-neutral-200
+        a.flex.w-full.items-center.justify-center.gap-3.rounded-full.border.border-neutral-300.bg-white.font-bold.transition-colors(
+            href='/api/user/auth/google',
+            class='h-[50px] text-[13px] tracking-[0.08em] hover:border-neutral-950 hover:bg-neutral-50'
+        )
+            span.font-bold(class='text-[#4285F4]') G
+            span CONTINUE WITH GOOGLE
+        .mt-3.flex.justify-between.border-t.border-neutral-100.pt-3.text-sm.text-neutral-400
+            span Already a member?
+            a#signup-login-link.font-bold.text-neutral-950.transition-colors(
+                href='/login',
+                class='hover:text-green-600'
+            ) Log in
+
+    script.
+        const signupForm = document.getElementById('signup-form');
+        const signupError = document.getElementById('signup-error');
+        const signupSubmit = document.getElementById('signup-submit');
+        const verifyForm = document.getElementById('verify-form');
+        const signupSuccess = document.getElementById('signup-success');
+        const verifyError = document.getElementById('verify-error');
+        const signupCustomerSummary = document.getElementById('signup-customer-summary');
+        const signupFieldDefinitions = [
+            ['name', 'name-error'],
+            ['email', 'email-error'],
+            ['phone', 'phone-error'],
+            ['password', 'password-error'],
+            ['confirmPassword', 'confirm-password-error'],
+        ];
+        const signupFields = signupFieldDefinitions
+            .map(([name, errorId]) => ({
+                input: signupForm?.elements?.namedItem(name),
+                error: document.getElementById(errorId),
+            }))
+            .filter(({ input, error }) => input && error);
+        const resendButton = document.getElementById('resend-otp');
+        const verifyButton = document.getElementById('verify-submit');
+        const signupFormReady = Boolean(
+            signupForm &&
+            signupSubmit &&
+            signupFields.length === signupFieldDefinitions.length &&
+            signupForm.elements.namedItem('consent'),
+        );
+        let signupEmail = '';
+        let signupSubmitting = false;
+        let verificationInProgress = false;
+        let resendInProgress = false;
+        const requestedReturnTo = new URLSearchParams(window.location.search).get('returnTo');
+        const signupReturnTo =
+            requestedReturnTo &&
+            requestedReturnTo.startsWith('/') &&
+            !requestedReturnTo.startsWith('//')
+                ? requestedReturnTo
+                : null;
+        if (signupReturnTo) {
+            const signupLoginLink = document.getElementById('signup-login-link');
+            if (signupLoginLink)
+                signupLoginLink.href = `/login?returnTo=${encodeURIComponent(signupReturnTo)}`;
+        }
+
+        // Worked by Codex: Keep password visibility consistent with the login page.
+        document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
+            const passwordField = document.getElementById(toggle.dataset.passwordToggle);
+            const label = toggle.dataset.passwordLabel || 'password';
+
+            if (!passwordField) return;
+
+            toggle.addEventListener('click', () => {
+                const showPassword = passwordField.type === 'password';
+                passwordField.type = showPassword ? 'text' : 'password';
+
+                toggle.setAttribute('aria-label', `${showPassword ? 'Hide' : 'Show'} ${label}`);
+            });
+        });
+
+        function validateSignupField(field) {
+            const { input, error } = field;
+            const passwordInput = signupForm?.elements?.namedItem('password');
+            const confirmPasswordInput = signupForm?.elements?.namedItem('confirmPassword');
+            const phoneInput = signupForm?.elements?.namedItem('phone');
+            if (input === confirmPasswordInput && passwordInput) {
+                input.setCustomValidity(
+                    input.value && input.value !== passwordInput.value
+                        ? 'Passwords do not match.'
+                        : '',
+                );
+            }
+            if (input === phoneInput) {
+                const phone = input.value.trim();
+                input.setCustomValidity(
+                    /^[6-9]\d{9}$/.test(phone) && !/^(\d)\1{9}$/.test(phone)
+                        ? ''
+                        : 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.',
+                );
+            }
+            const valid = input.checkValidity();
+            error.textContent = valid ? '' : input.validationMessage;
+            error.classList.toggle('hidden', valid);
+            input.setAttribute('aria-invalid', String(!valid));
+            return valid;
+        }
+
+        signupFields.forEach((field) => {
+            field.input.addEventListener('input', () => {
+                field.input.dataset.touched = 'true';
+                validateSignupField(field);
+                if (field.input.name === 'password') {
+                    const confirmation = signupFields.find(
+                        ({ input }) => input.name === 'confirmPassword',
+                    );
+                    if (
+                        confirmation &&
+                        (confirmation.input.dataset.touched === 'true' || confirmation.input.value)
+                    )
+                        validateSignupField(confirmation);
+                }
+            });
+            field.input.addEventListener('blur', () => {
+                field.input.dataset.touched = 'true';
+                if (field.input.name === 'phone') field.input.value = field.input.value.trim();
+                if (field.input.value || field.input.required) validateSignupField(field);
+            });
+        });
+
+        signupForm?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (signupSubmitting) return;
+            if (!signupFormReady) {
+                signupError.textContent =
+                    'The signup form is incomplete. Refresh the page and try again.';
+                signupError.classList.remove('hidden');
+                return;
+            }
+            signupError.textContent = '';
+            signupError.classList.add('hidden');
+            const phoneInput = signupForm.elements.namedItem('phone');
+            phoneInput.value = phoneInput.value.trim();
+            signupFields.forEach((field) => {
+                field.input.dataset.touched = 'true';
+            });
+            const fieldsValid = signupFields.map(validateSignupField).every(Boolean);
+            const consent = signupForm.elements.namedItem('consent');
+            const consentError = document.getElementById('consent-error');
+            consentError.classList.toggle('hidden', consent.checked);
+            if (!fieldsValid || !consent.checked) {
+                if (!fieldsValid)
+                    signupFields.find((field) => !field.input.checkValidity())?.input.focus();
+                else consent.focus();
+                return;
+            }
+
+            signupSubmitting = true;
+            signupSubmit.disabled = true;
+            signupSubmit.textContent = 'CREATING ACCOUNT…';
+            try {
+                const referralCode =
+                    signupForm.elements.namedItem('referralCode')?.value.trim() || '';
+                const response = await fetch(signupForm.action, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: signupForm.elements.name.value.trim(),
+                        email: signupForm.elements.email.value.trim(),
+                        password: signupForm.elements.password.value,
+                        phone: signupForm.elements.phone.value.trim(),
+                        referralCode,
+                    }),
+                });
+                let result;
+                try {
+                    result = await response.json();
+                } catch (error) {
+                    throw new Error('We could not read the signup response. Please try again.');
+                }
+                if (!response.ok)
+                    throw new Error(
+                        result?.message || 'Unable to create your account. Please try again.',
+                    );
+
+                signupEmail =
+                    typeof result?.email === 'string' ? result.email.trim().toLowerCase() : '';
+                if (!signupEmail)
+                    throw new Error(
+                        'The signup response did not include the email address for verification. Please try again.',
+                    );
+                if (signupSuccess) {
+                    signupSuccess.textContent =
+                        result?.message || `A verification code was sent to ${signupEmail}.`;
+                    signupSuccess.classList.remove('hidden');
+                }
+                signupCustomerSummary.textContent = `Account details: ${signupForm.elements.name.value.trim()} · ${signupEmail} · ${signupForm.elements.phone.value.trim()}`;
+                signupForm.classList.add('hidden');
+                verifyForm.classList.remove('hidden');
+                document.querySelector('.auth-action-area').classList.add('hidden');
+                startResendCountdown();
+                document.getElementById('otp').focus();
+            } catch (error) {
+                signupError.textContent =
+                    error.message || 'Unable to create your account. Please try again.';
+                signupError.classList.remove('hidden');
+            } finally {
+                signupSubmitting = false;
+                signupSubmit.disabled = false;
+                signupSubmit.textContent = 'CREATE ACCOUNT →';
+            }
+        });
+        verifyForm?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const otpInput = verifyForm.elements.namedItem('otp');
+            if (verificationInProgress || !otpInput || !verifyButton || !signupEmail) {
+                if (!signupEmail) {
+                    verifyError.textContent =
+                        'Submit your signup details again to request an email verification code.';
+                    verifyError.classList.remove('hidden');
+                }
+                return;
+            }
+            verifyError.textContent = '';
+            verifyError.classList.add('hidden');
+
+            if (!verifyForm.reportValidity()) return;
+            verificationInProgress = true;
+            verifyButton.disabled = true;
+            verifyButton.textContent = 'VERIFYING…';
+
+            try {
+                const response = await fetch(verifyForm.action, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: signupEmail,
+                        otp: verifyForm.elements.otp.value,
+                        purpose: 'EMAIL_VERIFICATION',
+                    }),
+                });
+
+                let result;
+                try {
+                    result = await response.json();
+                } catch (error) {
+                    throw new Error(
+                        'We could not read the verification response. Please try again.',
+                    );
+                }
+
+                if (!response.ok) {
+                    throw new Error(result?.message || 'That code could not be verified.');
+                }
+
+                const loginUrl = new URL('/login', window.location.origin);
+                if (signupReturnTo) loginUrl.searchParams.set('returnTo', signupReturnTo);
+                window.location.assign(loginUrl.href);
+            } catch (error) {
+                verifyError.textContent = error.message || 'That code could not be verified.';
+                verifyError.classList.remove('hidden');
+            } finally {
+                verificationInProgress = false;
+                verifyButton.disabled = false;
+                verifyButton.textContent = 'VERIFY EMAIL →';
+            }
+        });
+
+        let resendCountdown;
+
+        function startResendCountdown(seconds = 60) {
+            if (!resendButton) return;
+            let remaining = Math.max(0, Math.ceil(seconds));
+
+            clearInterval(resendCountdown);
+            resendButton.disabled = true;
+            resendButton.textContent = `RESEND IN ${remaining}s`;
+
+            resendCountdown = setInterval(() => {
+                remaining = Math.max(0, remaining - 1);
+
+                if (remaining <= 0) {
+                    clearInterval(resendCountdown);
+                    resendButton.disabled = false;
+                    resendButton.textContent = 'RESEND CODE';
+                    return;
+                }
+
+                resendButton.textContent = `RESEND IN ${remaining}s`;
+            }, 1000);
+        }
+
+        resendButton?.addEventListener('click', async () => {
+            if (resendInProgress || resendButton.disabled || !signupEmail) return;
+            resendInProgress = true;
+            verifyError.textContent = '';
+            verifyError.classList.add('hidden');
+            resendButton.disabled = true;
+            resendButton.textContent = 'SENDING…';
+
+            try {
+                const response = await fetch('/api/user/resend-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: signupEmail,
+                        purpose: 'EMAIL_VERIFICATION',
+                    }),
+                });
+
+                let result;
+                try {
+                    result = await response.json();
+                } catch (error) {
+                    throw new Error('We could not read the resend response. Please try again.');
+                }
+
+                if (!response.ok) {
+                    throw new Error(result?.message || 'Could not resend the code.');
+                }
+
+                if (signupSuccess) {
+                    signupSuccess.textContent =
+                        result?.message || `A new verification code was sent to ${signupEmail}.`;
+                    signupSuccess.classList.remove('hidden');
+                }
+                startResendCountdown();
+            } catch (error) {
+                verifyError.textContent = error.message || 'Could not resend the code.';
+                verifyError.classList.remove('hidden');
+                resendButton.textContent = 'RESEND CODE';
+                resendButton.disabled = false;
+            } finally {
+                resendInProgress = false;
+            }
+        });

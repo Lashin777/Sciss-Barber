@@ -1,0 +1,47 @@
+extends ../layouts/minimal.pug
+
+block content
+    - const serviceGroupList = typeof serviceGroups !== 'undefined' && Array.isArray(serviceGroups) ? serviceGroups : [];
+
+    .services-page-content.mx-auto.w-full.max-w-7xl.flex-1.px-2.py-8(class='sm:px-5 sm:py-12 lg:px-10')
+        .mb-12.flex.flex-col.gap-6(class='sm:flex-row sm:items-end sm:justify-between')
+            div
+                a.mb-8.inline-block.font-mono.font-bold.text-neutral-500.transition(
+                    href='/',
+                    class='text-[10px] tracking-[0.15em] hover:text-[#00D06C]'
+                ) ← BACK HOME
+                p.mb-4.font-mono.text-neutral-400(class='text-[10px] tracking-[0.3em]') SCISS’ BARBER · KOZHIKODE
+                h1.font-bold(class='text-[clamp(3.5rem,9vw,7rem)] leading-[0.88] tracking-[-0.08em]')
+                    | SERVICES
+                    br
+                    | & PRICES.
+            .max-w-xs
+                p.mb-5.text-sm.leading-relaxed.text-neutral-500 Browse the full service menu. All prices are in Indian rupees.
+                a.inline-flex.h-12.items-center.justify-center.rounded-full.px-6.font-mono.text-xs.font-bold.text-black.transition(
+                    href='/booking',
+                    class='bg-[#00D06C] tracking-[0.12em] hover:bg-neutral-950 hover:text-white'
+                ) BOOK NOW →
+
+        .grid.gap-4(class='sm:grid-cols-2 xl:grid-cols-3')
+            if serviceGroupList.length
+                each group, index in serviceGroupList
+                    article.rounded-2xl.border.border-neutral-200.bg-white.p-5(class='sm:p-6')
+                        p.mb-5.font-mono(class='text-[10px] tracking-[0.22em] text-[#00D06C]')= `${String(index + 1).padStart(2, '0')} / ${String(group.title || 'Services').toUpperCase()}`
+                        ul.space-y-3
+                            each service in group.items
+                                li.flex.items-baseline.justify-between.gap-4.border-b.border-neutral-100.text-sm(
+                                    class='pb-2.5 last:border-0 last:pb-0'
+                                )
+                                    .min-w-0
+                                        span.text-neutral-600= service.name
+                                        if Number.isFinite(Number(service.duration)) && Number(service.duration) > 0
+                                            span.mt-1.block.text-xs.text-neutral-400 #{ service.duration } min
+                                    span.shrink-0.font-mono.text-xs.font-bold.text-neutral-950= service.price !== null && service.price !== undefined && Number.isFinite(Number(service.price)) ? `₹${Number(service.price).toLocaleString('en-IN')}` : 'Price unavailable'
+            else
+                .rounded-2xl.border.border-neutral-200.bg-white.px-6.py-16.text-center(
+                    class='sm:col-span-2 xl:col-span-3'
+                )
+                    p.font-mono.font-bold.text-neutral-400(class='text-[10px] tracking-[0.16em]') SERVICES UNAVAILABLE
+                    p.mt-2.text-sm.text-neutral-500 Services are currently unavailable.
+
+    block auth_actions

@@ -1,0 +1,180 @@
+extends ../layouts/minimal.pug
+
+block content
+    -
+        const formatDate = (value) => {
+          if (!value) return 'Date unavailable';
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) return 'Date unavailable';
+          return date.toLocaleDateString('en-IN', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'Asia/Kolkata'
+          });
+        };
+        const formatTime = (value) => {
+          if (!value) return 'Time unavailable';
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) return 'Time unavailable';
+          return date.toLocaleTimeString('en-IN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+            timeZone: 'Asia/Kolkata'
+          });
+        };
+        const formatAmount = (value) => {
+          if (value === null || value === undefined || value === '') return '—';
+          const amount = Number(value);
+          if (!Number.isFinite(amount)) return '—';
+          return new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            maximumFractionDigits: 0
+          }).format(amount);
+        };
+        const appointmentDate = booking?.appointmentDate || booking?.appointmentStart;
+        const formattedDate = formatDate(appointmentDate);
+        const formattedStart = formatTime(booking?.appointmentStart);
+        const formattedEnd = formatTime(booking?.appointmentEnd);
+        // Worked by Codex: show the selected service list while keeping old single-service bookings readable.
+        const serviceName = booking?.serviceSnapshots?.length
+          ? booking.serviceSnapshots.map(service => service?.name).filter(Boolean).join(', ')
+          : booking?.serviceIds?.length
+          ? booking.serviceIds.map(service => service?.name).filter(Boolean).join(', ')
+          : booking?.serviceId?.name || 'Service unavailable';
+        const barberName = booking?.barberId?.name || 'Barber to be confirmed';
+        const status = String(booking?.status || '').toUpperCase() === 'FAILED'
+          || (String(booking?.status || '').toUpperCase() === 'PENDING'
+          && String(booking?.payment?.status || '').toUpperCase() === 'FAILED')
+          ? 'PAYMENT FAILED'
+          : booking?.status || 'Status unavailable';
+        const statusPalette = {
+          PENDING: { background: '#ffedd5', foreground: '#9a3412', darkForeground: '#fb923c' },
+          FAILED: { background: '#fee2e2', foreground: '#b91c1c', darkForeground: '#f87171' },
+          'PAYMENT FAILED': { background: '#fee2e2', foreground: '#b91c1c', darkForeground: '#f87171' },
+          CONFIRMED: { background: '#dcfce7', foreground: '#166534', darkForeground: '#00D06C' },
+          ACCEPTED: { background: '#dcfce7', foreground: '#166534', darkForeground: '#00D06C' },
+          COMPLETED: { background: '#dcfce7', foreground: '#166534', darkForeground: '#00D06C' },
+          CANCELLED: { background: '#fee2e2', foreground: '#b91c1c', darkForeground: '#f87171' },
+          DECLINED: { background: '#fee2e2', foreground: '#b91c1c', darkForeground: '#f87171' }
+        };
+        const statusColors = statusPalette[String(status).toUpperCase()] || {
+          background: '#f5f5f5',
+          foreground: '#404040',
+          darkForeground: '#dedede'
+        };
+        const statusBadgeStyle = `background-color:${statusColors.background};color:${statusColors.foreground}`;
+        const duration = booking?.serviceDuration === null || booking?.serviceDuration === undefined || booking?.serviceDuration === ''
+          ? 'Duration unavailable'
+          : `${booking.serviceDuration} minutes`;
+        const bookingReference = booking?.bookingToken || 'Unavailable';
+        const servicePrice = formatAmount(booking?.servicePrice);
+        const advanceAmount = formatAmount(booking?.advanceAmount);
+        const servicePriceValue = Number(booking?.servicePrice);
+        const advanceAmountValue = Number(booking?.advanceAmount);
+        const hasPaymentAmounts = booking?.servicePrice !== null && booking?.servicePrice !== undefined && booking?.servicePrice !== ''
+          && booking?.advanceAmount !== null && booking?.advanceAmount !== undefined && booking?.advanceAmount !== '';
+        const amountPaidValue = String(booking?.payment?.status || '').toUpperCase() === 'SUCCESS' ? Number(booking.payment.amount) : 0;
+        const amountPaid = formatAmount(amountPaidValue);
+        const paymentStatus = booking?.payment?.status || 'NOT PAID';
+        const remainingBalance = hasPaymentAmounts && Number.isFinite(servicePriceValue) && Number.isFinite(amountPaidValue)
+          ? formatAmount(Math.max(0, servicePriceValue - amountPaidValue))
+          : '—';
+
+    .mx-auto.flex.w-full.max-w-6xl.flex-1.flex-col.py-8(class='sm:py-12')
+        .mb-10.flex.flex-wrap.items-center.justify-between.gap-4
+            a.w-fit.font-mono.text-xs.font-bold.text-neutral-500.transition(
+                href='/profile',
+                class='tracking-[0.15em] hover:text-[#00D06C]'
+            ) ← BACK TO PROFILE
+            a.inline-flex.min-h-10.items-center.justify-center.rounded-full.border.border-neutral-300.px-5.font-mono.font-bold.transition(
+                href=`/bookings/${booking._id}/invoice`,
+                class='text-[10px] tracking-[0.1em] hover:border-[#00D06C]'
+            ) VIEW INVOICE
+
+        .mb-10.border-b.border-neutral-200.pb-8(class='sm:mb-12')
+            p.mb-4.font-mono.text-neutral-400(class='text-[10px] tracking-[0.3em]') SCISS’ BARBER · KOZHIKODE
+            h1.font-bold(class='text-[clamp(3rem,9vw,6.5rem)] leading-[0.88] tracking-[-0.08em]') YOUR APPOINTMENT.
+            p.mt-5.max-w-md.text-sm.leading-relaxed.text-neutral-500 Here's everything you need to know about your upcoming visit.
+
+        .grid.gap-8(class='lg:grid-cols-[1fr_0.65fr]')
+            // APPOINTMENT INFORMATION
+            .space-y-6
+                .rounded-2xl.border.border-neutral-200.p-6(class='sm:p-8')
+                    .mb-8.flex.items-center.justify-between.gap-4
+                        p.font-mono.font-bold.text-neutral-400(class='text-[10px] tracking-[0.2em]') APPOINTMENT INFORMATION
+                        span.rounded-full.px-4.py-2.font-mono.font-bold.tracking-wider(
+                            class='text-[10px]',
+                            style=statusBadgeStyle
+                        )= status
+
+                    h2.mb-2.break-words.text-3xl.font-bold.tracking-tight= serviceName
+                    p.mb-8.text-sm.text-neutral-500 Your selected service
+
+                    .grid.gap-6.border-t.border-neutral-200.pt-6(class='sm:grid-cols-2')
+                        div
+                            p.mb-2.font-mono.tracking-widest.text-neutral-400(class='text-[10px]') DATE
+                            p.text-sm.font-semibold= formattedDate
+
+                        div
+                            p.mb-2.font-mono.tracking-widest.text-neutral-400(class='text-[10px]') TIME
+                            p.text-sm.font-semibold= `${formattedStart} — ${formattedEnd}`
+
+                        div
+                            p.mb-2.font-mono.tracking-widest.text-neutral-400(class='text-[10px]') BARBER
+                            p.text-sm.font-semibold= barberName
+
+                        div
+                            p.mb-2.font-mono.tracking-widest.text-neutral-400(class='text-[10px]') DURATION
+                            p.text-sm.font-semibold= duration
+
+                // PAYMENT SUMMARY
+                .rounded-2xl.border.border-neutral-200.p-6(class='sm:p-8')
+                    p.mb-6.font-mono.font-bold.text-neutral-400(class='text-[10px] tracking-[0.2em]') PAYMENT SUMMARY
+
+                    .mb-4.flex.items-center.justify-between
+                        span.text-sm.text-neutral-500 Service price
+                        span.text-right.text-sm.font-semibold= servicePrice
+
+                    .mb-6.flex.items-center.justify-between.border-b.border-neutral-200.pb-6
+                        span.text-sm.text-neutral-500 Advance amount due
+                        span.text-right.text-sm.font-semibold= advanceAmount
+
+                    .mb-4.flex.items-center.justify-between
+                        span.text-sm.text-neutral-500 Payment status
+                        span.text-right.text-sm.font-semibold= paymentStatus
+
+                    .mb-6.flex.items-center.justify-between.border-b.border-neutral-200.pb-6
+                        span.text-sm.text-neutral-500 Amount paid
+                        span.text-right.text-sm.font-semibold= amountPaid
+
+                    .mb-6.flex.items-center.justify-between.border-b.border-neutral-200.pb-6
+                        span.text-sm.text-neutral-500 Remaining balance
+                        span.text-right.text-sm.font-semibold= remainingBalance
+
+                    .flex.items-center.justify-between
+                        span.font-mono.text-xs.font-bold.tracking-widest TOTAL SERVICE PRICE
+                        span.text-2xl.font-bold.tracking-tight= servicePrice
+
+            // BOOKING REFERENCE
+            .h-fit.rounded-2xl.p-7.text-white(class='bg-[#080808] sm:p-8')
+                p.mb-8.font-mono(class='text-[10px] tracking-[0.3em] text-[#00D06C]') SCISS’ BARBER
+
+                p.mb-3.font-mono.tracking-widest.text-neutral-500(class='text-[10px]') BOOKING REFERENCE
+                p.mb-8.break-all.text-sm.font-semibold= bookingReference
+
+                .mb-8.border-t.pt-6(class='border-white/10')
+                    p.mb-3.font-mono.tracking-widest.text-neutral-500(class='text-[10px]') APPOINTMENT STATUS
+                    p.break-words.text-2xl.font-bold.tracking-tight(
+                        style=`color:${statusColors.darkForeground}`
+                    )= status
+
+                p.text-sm.leading-relaxed.text-neutral-400 Thank you for choosing SCISS BARBER. We look forward to seeing you.
+
+                a.mt-8.inline-flex.w-full.items-center.justify-center.rounded-full.px-6.py-4.font-mono.text-xs.font-bold.tracking-widest.text-black.transition(
+                    href='/',
+                    class='bg-[#00D06C] hover:bg-[#00B85F]'
+                ) BACK HOME →
