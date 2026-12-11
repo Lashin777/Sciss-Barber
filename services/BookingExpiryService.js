@@ -112,7 +112,7 @@ const runBookingExpirySweep = async () => {
             try {
                 await reconcileCapturedPaymentBeforeExpiry(payment.bookingId);
             } catch (error) {
-                console.error('Unable to reconcile delayed Razorpay capture:', error.message);
+                console.error('Unable to reconcile delayed Razorpay capture:', error);
             }
         }
     } catch (error) {
