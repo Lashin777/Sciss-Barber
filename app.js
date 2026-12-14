@@ -19,6 +19,7 @@ import passport from 'passport';
 import './config/passport.js';
 
 const app = express();
+app.set('trust proxy', 1);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.disable('x-powered-by');
 app.use((req, res, next) => {
