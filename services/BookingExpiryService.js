@@ -120,7 +120,7 @@ const runBookingExpirySweep = async () => {
             }
         }
     } catch (error) {
-        console.error('Booking expiry sweep failed:', error.message);
+        console.error('Booking expiry sweep failed:', error);
     } finally {
         expirySweepRunning = false;
     }
