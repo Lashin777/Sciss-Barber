@@ -16,7 +16,7 @@ const startServer = async () => {
             console.error('SMTP connection failed:', error.message);
         }
 
-        app.listen(process.env.PORT, () => {
+        app.listen(process.env.PORT,'127.0.0.1',() => {
             console.log('Server is running');
         });
     } catch (error) {
