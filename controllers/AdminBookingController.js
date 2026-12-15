@@ -2,8 +2,6 @@ import {
     getAdminBookingsService,
     updateBookingStatusService,
     getAdminBookingDetailsService,
-    cancelAdminBookingService,
-    rescheduleAdminBookingService,
 } from '../services/AdminBookingService.js';
 import { createWalkInBookingService } from '../services/BookingService.js';
 
@@ -79,34 +77,6 @@ const getAdminBookingDetailsController = async (req, res, next) => {
     }
 };
 
-const cancelAdminBookingController = async (req, res, next) => {
-    try {
-        const booking = await cancelAdminBookingService(req.params.bookingId);
-        return res.status(200).json({
-            success: true,
-            message: 'Booking cancelled successfully',
-            booking,
-        });
-    } catch (error) {
-        next(error);
-    }
-};
-
-const rescheduleAdminBookingController = async (req, res, next) => {
-    try {
-        const booking = await rescheduleAdminBookingService(
-            req.params.bookingId,
-            req.body.date,
-            req.body.startTime
-        );
-        return res
-            .status(200)
-            .json({ success: true, message: 'Booking rescheduled successfully', booking });
-    } catch (error) {
-        next(error);
-    }
-};
-
 const renderAdminBookingDetailsPageController = async (req, res, next) => {
     try {
         const booking = await getAdminBookingDetailsService(req.params.bookingId);
@@ -144,7 +114,5 @@ export {
     updateBookingStatusController,
     getAdminBookingDetailsController,
     renderAdminBookingDetailsPageController,
-    cancelAdminBookingController,
-    rescheduleAdminBookingController,
     createWalkInBookingController,
 };

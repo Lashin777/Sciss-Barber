@@ -4,8 +4,6 @@ import {
     updateBookingStatusController,
     getAdminBookingDetailsController,
     renderAdminBookingDetailsPageController,
-    cancelAdminBookingController,
-    rescheduleAdminBookingController,
     createWalkInBookingController,
 } from '../controllers/AdminBookingController.js';
 import {
@@ -14,7 +12,6 @@ import {
     adminPageProtect,
     preventCache,
 } from '../middlewares/authMiddleware.js';
-// Worked by Codex: reject malformed booking IDs before admin service/database work.
 import { validationBookingId } from '../middlewares/validation.js';
 
 const router = express.Router();
@@ -26,20 +23,6 @@ router.patch(
     adminOnly,
     validationBookingId,
     updateBookingStatusController
-);
-router.patch(
-    '/api/admin/bookings/:bookingId/cancel',
-    adminProtect,
-    adminOnly,
-    validationBookingId,
-    cancelAdminBookingController
-);
-router.patch(
-    '/api/admin/bookings/:bookingId/reschedule',
-    adminProtect,
-    adminOnly,
-    validationBookingId,
-    rescheduleAdminBookingController
 );
 router.get(
     '/api/admin/bookings/:bookingId',
