@@ -61,6 +61,7 @@ const renderHomePageController = (req, res) => {
 };
 
 const renderLoginPageController = (req, res) => {
+    if (req.user) return res.redirect('/');
     let message = null;
     if (req.query.error === 'BLOCKED') {
         message = 'Your account Have Been BLocked';
@@ -93,7 +94,10 @@ const renderServicesPageController = async (req, res) => {
     }
 };
 
-const renderSignupPageController = (req, res) => res.render('user/signup', { title: 'signUp' });
+const renderSignupPageController = (req, res) => {
+    if (req.user) return res.redirect('/');
+    res.render('user/signup', { title: 'signUp' });
+};
 const renderAboutPageController = (req, res) => res.render('user/about', { title: 'About' });
 const renderBookingPageController = async (req, res) => {
     try {

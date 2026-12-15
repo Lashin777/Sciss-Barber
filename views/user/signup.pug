@@ -437,7 +437,7 @@ block auth_actions
 
                 const loginUrl = new URL('/login', window.location.origin);
                 if (signupReturnTo) loginUrl.searchParams.set('returnTo', signupReturnTo);
-                window.location.assign(loginUrl.href);
+                window.location.replace(loginUrl.href);
             } catch (error) {
                 verifyError.textContent = error.message || 'That code could not be verified.';
                 verifyError.classList.remove('hidden');

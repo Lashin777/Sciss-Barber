@@ -92,7 +92,7 @@ router.get('/api/user/auth/google/callback', googleAuthMiddleWare, googleCallbac
 //FRONTED RENDER ROUTES
 router.get('/', preventCache, optionalAuth, renderHomePageController);
 router.get('/login', preventCache, optionalAuth, renderLoginPageController);
-router.get('/signup', renderSignupPageController);
+router.get('/signup', preventCache, optionalAuth, renderSignupPageController);
 router.get('/about', renderAboutPageController);
 router.get('/services', renderServicesPageController);
 router.get('/profile', preventCache, optionalAuth, renderProfilePageController);
